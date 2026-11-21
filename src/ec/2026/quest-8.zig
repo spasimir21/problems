@@ -1,5 +1,8 @@
-const EC = @import("common").EC;
+const common = @import("common");
 const std = @import("std");
+
+const utils = common.utils;
+const EC = common.EC;
 
 const TEST_INPUT =
   \\....1.9.6.1.7....
@@ -98,7 +101,7 @@ fn countVisibleFromDirection(direction: Point, grid: []const []const i8) usize {
   const width = grid[0].len;
 
   for (0..width + 2) |i| {
-    const x: isize = @as(isize, @intCast(i)) - 1;
+    const x: isize = utils.asSigned(i) - 1;
     visible += countVisibleFromPoint(direction.add(.{ .x = x, .y = -1 }), direction, grid);
     visible += countVisibleFromPoint(direction.add(.{ .x = x, .y = @intCast(height) }), direction, grid);
   }
@@ -177,7 +180,7 @@ fn beamFromDirection(direction: Point, grid: []const []i8, grown: *usize) usize 
   const width = grid[0].len;
 
   for (0..width + 2) |i| {
-    const x: isize = @as(isize, @intCast(i)) - 1;
+    const x: isize = utils.asSigned(i) - 1;
     visible += beamFromPoint(direction.add(.{ .x = x, .y = -1 }), direction, grid, grown);
     visible += beamFromPoint(direction.add(.{ .x = x, .y = @intCast(height) }), direction, grid, grown);
   }

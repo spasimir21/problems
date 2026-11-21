@@ -19,6 +19,13 @@ pub const problems = Problem.group(
     @import("./quest-10.zig").problems,
     @import("./quest-11.zig").problems,
     @import("./quest-12.zig").problems,
-    @import("./quest-14.zig").problems
+    @import("./quest-13.zig").problems,
+    @import("./quest-14.zig").problems,
+    @import("./quest-15.zig").problems,
+    @import("./quest-16.zig").problems,
+    @import("./quest-17.zig").problems,
+    @import("./quest-18.zig").problems,
+    @import("./quest-19.zig").problems,
+    @import("./quest-20.zig").problems
   }
 );

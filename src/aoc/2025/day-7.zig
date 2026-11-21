@@ -75,10 +75,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
       try nextBeams.put(beam.*, {});
     }
 
-    const temp = beams;
-    beams = nextBeams;
-    nextBeams = temp;
-
+    std.mem.swap(std.AutoHashMap(usize, void), &beams, &nextBeams);
     nextBeams.clearRetainingCapacity();
   }
 
@@ -117,10 +114,7 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
       try putCombineTimelines(&nextBeams, beam, timelines);
     }
 
-    const temp = beams;
-    beams = nextBeams;
-    nextBeams = temp;
-
+    std.mem.swap(std.AutoHashMap(usize, usize), &beams, &nextBeams);
     nextBeams.clearRetainingCapacity();
   }
 

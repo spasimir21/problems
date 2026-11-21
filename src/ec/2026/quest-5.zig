@@ -1,5 +1,8 @@
-const EC = @import("common").EC;
+const common = @import("common");
 const std = @import("std");
+
+const utils = common.utils;
+const EC = common.EC;
 
 const TEST_INPUT =
   \\010100100100001101000
@@ -215,14 +218,14 @@ fn shouldBecomeTreeFirstPhase(grid: []const []const Cell, x: usize, y: usize) ?C
 
   for (0..5) |dxi|
     for (0..5) |dyi| {
-      const dx = @as(isize, @intCast(dxi)) - 2;
-      const dy = @as(isize, @intCast(dyi)) - 2;
+      const dx = utils.asSigned(dxi) - 2;
+      const dy = utils.asSigned(dyi) - 2;
       if (
         (dx == 0 and dy == 0) or
         ((dx == -2 or dx == 2) and (dy == -2 or dy == 2))
       ) continue;
       
-      const cell = grid[@intCast(@as(isize, @intCast(y)) + dy)][@intCast(@as(isize, @intCast(x)) + dx)];
+      const cell = grid[@intCast(utils.asSigned(y) + dy)][@intCast(utils.asSigned(x) + dx)];
       if (cell != .Land and cell != .Tree) return null;
     };
 

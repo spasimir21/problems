@@ -1,5 +1,16 @@
 const std = @import("std");
 
+pub fn countDifferences(comptime T: type, a: []const T, b: []const T) usize {
+  std.debug.assert(a.len == b.len);
+
+  var differences: usize = 0;
+  for (0..a.len) |i| {
+    if (a[i] != b[i]) differences += 1;
+  }
+
+  return differences;
+}
+
 pub fn isBase10Digit(char: u8) bool {
   return char >= '0' and char <= '9';
 }
@@ -70,6 +81,14 @@ pub fn Matrix(comptime T: type) type {
       return &self.values[y * self.width + x];
     }
 
+    pub fn clone(self: @This(), allocator: std.mem.Allocator) !@This() {
+      return .{
+        .width = self.width,
+        .height = self.height,
+        .values = try allocator.dupe(T, self.values)
+      };
+    }
+
     pub fn deinit(self: @This(), allocator: std.mem.Allocator) void {
       allocator.free(self.values);
     }
@@ -120,6 +139,39 @@ pub fn enumeratePairs(
   defer allocator.free(remaining);
 
   try enumeratePairsInternal(T, remaining, 0, pairs, context, func);
+}
+
+fn enumeratePermutationsInternal(
+  comptime T: type,
+  elements: []const T,
+  depth: u8,
+  permutation: []T,
+  context: anytype,
+  comptime func: fn (@TypeOf(context), []const T) anyerror!void
+) !void {
+  if (depth == elements.len) {
+    try func(context, permutation);
+    return;
+  }
+
+  for (elements) |element| {
+    if (std.mem.findScalar(T, permutation[0..depth], element) != null) continue;
+    permutation[depth] = element;
+    try enumeratePermutationsInternal(T, elements, depth + 1, permutation, context, func);
+  }
+}
+
+pub fn enumeratePermutations(
+  comptime T: type,
+  elements: []const T,
+  context: anytype,
+  comptime func: fn (@TypeOf(context), []const T) anyerror!void,
+  allocator: std.mem.Allocator
+) !void {
+  const permutation = try allocator.alloc(T, elements.len);
+  defer allocator.free(permutation);
+
+  try enumeratePermutationsInternal(T, elements, 0, permutation, context, func);
 }
 
 pub fn OrderedPair(comptime T: type) type {
@@ -206,3 +258,138 @@ pub const DisjointUnionSet = struct {
     return true;
   }
 };
+
+pub fn asSigned(n: anytype) @Int(.signed, @typeInfo(@TypeOf(n)).int.bits) {
+  return @intCast(n);
+}
+
+pub fn asUnsigned(n: anytype) @Int(.unsigned, @typeInfo(@TypeOf(n)).int.bits) {
+  return @intCast(n);
+}
+
+pub fn RLE(comptime T: type) type {
+  return struct {
+    pub const Group = struct { value: T, count: usize };
+
+    groups: std.ArrayList(Group) = .empty,
+    count: usize = 0,
+
+    allocator: std.mem.Allocator,
+
+    pub fn init(allocator: std.mem.Allocator) @This() {
+      return .{ .allocator = allocator };
+    }
+
+    pub fn append(self: *@This(), value: T, count: usize) !void {
+      const lastGroup = if (self.count > 0) &self.groups.items[self.groups.items.len - 1] else null;
+      if (lastGroup == null or lastGroup.?.value != value) try self.groups.append(self.allocator, .{ .value = value, .count = count })
+      else lastGroup.?.count += count;
+      self.count += count;
+    }
+
+    pub fn appendGroup(self: *@This(), group: Group) !void {
+      try self.append(group.value, group.count);
+    }
+
+    pub fn appendSlice(self: *@This(), values: []const T) !void {
+      var count: usize = 0;
+      for (0..values.len) |i| {
+        count += 1;
+        if (i < values.len - 1 and values[i] == values[i + 1]) continue;
+        
+        try self.append(values[i], count);
+        count = 0;
+      }
+    }
+
+    pub fn clearRetainingCapacity(self: *@This()) void {
+      self.groups.clearRetainingCapacity();
+      self.count = 0;
+    }
+
+    pub fn deinit(self: *@This()) void {
+      self.groups.deinit(self.allocator);
+    }
+  };
+}
+
+pub fn valuesOfEnum(comptime T: type) [@typeInfo(T).@"enum".fields.len]T {
+  var values: [@typeInfo(T).@"enum".fields.len]T = undefined;
+  for (0..values.len) |i| values[i] = @enumFromInt(i);
+  return values;
+}
+
+pub fn EnumMap(comptime E: type, comptime T: type) type {
+  const length = @typeInfo(E).@"enum".fields.len;
+
+  return struct {
+    values: [length]T,
+
+    pub fn init(value: T) @This() {
+      return .{ .values = @splat(value) };
+    }
+
+    pub fn get(self: *const @This(), key: E) T {
+      return self.values[@intFromEnum(key)];
+    }
+
+    pub fn set(self: *@This(), key: E, value: T) void {
+      self.values[@intFromEnum(key)] = value;
+    }
+
+    pub fn at(self: *@This(), key: E) *T {
+      return &self.values[@intFromEnum(key)];
+    }
+  };
+}
+
+pub fn dijkstra(comptime T: type, context: T.Context, allocator: std.mem.Allocator) !usize {
+  const Entry = struct {
+    state: T.State,
+    distance: usize,
+
+    pub fn compare(ctx: void, a: @This(), b: @This()) std.math.Order {
+      _ = ctx;
+      return std.math.order(a.distance, b.distance);
+    }
+  };
+
+  const DijkstraContext = struct {
+    distances: *std.AutoHashMap(T.State, usize),
+    queue: *std.PriorityQueue(Entry, void, Entry.compare),
+    allocator: std.mem.Allocator,
+
+    pub fn enqueue(self: @This(), state: T.State, distance: usize) !void {
+      const entry = try self.distances.getOrPutValue(state, std.math.maxInt(usize));
+      if (entry.value_ptr.* <= distance) return;
+
+      entry.value_ptr.* = distance;
+      try self.queue.push(self.allocator, .{ .state = state, .distance = distance });
+    }
+  };
+
+  var distances: std.AutoHashMap(T.State, usize) = .init(allocator);
+  defer distances.deinit();
+
+  var queue: std.PriorityQueue(Entry, void, Entry.compare) = .empty;
+  defer queue.deinit(allocator);
+
+  const dijkstraContext: DijkstraContext = .{ .distances = &distances, .queue = &queue, .allocator = allocator };
+
+  const initialState = T.getInitialState(context);
+  try queue.push(allocator, .{ .state = initialState, .distance = 0 });
+  try distances.put(initialState, 0);
+
+  while (queue.pop()) |current| {
+    if (current.distance > distances.get(current.state).?) continue;
+    if (T.isFinalState(context, current.state)) return current.distance;
+    try T.enqueueConnectedStates(context, current.state, current.distance, dijkstraContext);
+  }
+
+  return error.NoPathFound;
+}
+
+pub fn splitLines(source: []const u8) std.mem.SplitIterator(u8, .sequence) {
+  const lineBreak = if (std.mem.findScalar(u8, source, '\r') != null) "\r\n" else "\n";
+  return std.mem.splitSequence(u8, source, lineBreak);
+}

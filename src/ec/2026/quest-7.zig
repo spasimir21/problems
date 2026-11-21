@@ -119,9 +119,7 @@ fn simulate(rootCloud: usize, rootStrikeEnergy: u8, explosionThreshold: ?usize, 
         for (clouds[i].connections) |conn| nextStrikes[conn].apply(10);
       };
 
-    const swapTemp = strikes;
-    strikes = nextStrikes;
-    nextStrikes = swapTemp;
+    std.mem.swap([]Strikes, &strikes, &nextStrikes);
   }
 
   var total: usize = 0;

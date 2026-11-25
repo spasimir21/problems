@@ -28,7 +28,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 }
 
 pub const problems = EC.problemsForQuest(.{
-  .year = 2026,
+  .event = .{ .year = 2026 },
   .quest = _,
   .parts = &.{
     .{ .run = &part1, .expected = null, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 0 } }

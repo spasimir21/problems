@@ -13,13 +13,26 @@ pub const PartOptions = struct {
   @"test": ?TestOptions = null
 };
 
-pub const QuestOptions = struct {
+pub const QuestEvent = union (enum) {
+  story: usize,
   year: usize,
+
+  pub fn numericId(self: QuestEvent) usize {
+    return switch (self) { inline else => |v| v };
+  }
+
+  pub fn format(self: QuestEvent, writer: *std.Io.Writer) !void {
+    try writer.print("{t}/{d}", .{ self, self.numericId() });
+  }
+};
+
+pub const QuestOptions = struct {
+  event: QuestEvent,
   quest: usize,
   parts: []const PartOptions
 };
 
-const FetchContext = struct { event: []const u8, quest: usize, part: usize };
+const FetchContext = struct { event: QuestEvent, quest: usize, part: usize };
 
 const EncodedInput = struct {
   @"1": []const u8,
@@ -46,10 +59,10 @@ fn fetchInput(
 
   const seed = try std.fmt.parseUnsigned(usize, secrets.get("EC_SEED") orelse return error.MissingSecret, 10);
 
-  const inputUrl = try std.fmt.allocPrint(allocator, "https://everybody.codes/assets/{s}/{d}/input/{d}.json", .{ context.event, context.quest, seed });
+  const inputUrl = try std.fmt.allocPrint(allocator, "https://everybody.codes/assets/{d}/{d}/input/{d}.json", .{ context.event.numericId(), context.quest, seed });
   defer allocator.free(inputUrl);
 
-  const keyUrl = try std.fmt.allocPrint(allocator, "https://api.everybody.codes/event/{s}/quest/{d}", .{ context.event, context.quest });
+  const keyUrl = try std.fmt.allocPrint(allocator, "https://api.everybody.codes/event/{d}/quest/{d}", .{ context.event.numericId(), context.quest });
   defer allocator.free(keyUrl);
 
   const cookie = try std.fmt.allocPrint(allocator, "everybody-codes={s}", .{ secrets.get("EC_SESSION") orelse return error.MissingSecret });
@@ -157,13 +170,13 @@ pub fn problemsForQuest(comptime options: QuestOptions) [problemsForQuestCount(o
       .name = partName,
       .tags = &.{ partId },
       .input = .{
-        .path = std.fmt.comptimePrint("ec/{d}/quest-{d}-{d}.txt", .{ options.year, options.quest, n })
+        .path = std.fmt.comptimePrint("ec/{f}/quest-{d}-{d}.txt", .{ options.event, options.quest, n })
       },
       .expected = part.expected,
       .func = part.run,
       .fetch = .{
         .context = &FetchContext {
-          .event = std.fmt.comptimePrint("{d}", .{ options.year }),
+          .event = options.event,
           .quest = options.quest,
           .part = n
         },

@@ -101,7 +101,7 @@ fn part3(line: []const u8, allocator: std.mem.Allocator) !usize {
 }
 
 pub const problems = EC.problemsForQuest(.{
-  .year = 2026,
+  .event = .{ .year = 2026 },
   .quest = 16,
   .parts = &.{
     .{ .run = &part1, .expected = 56, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 26 } },

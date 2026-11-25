@@ -117,8 +117,7 @@ const Person = struct {
   parts: usize = 0,
   time: usize = 0,
 
-  pub fn lessThan(ctx: void, a: Person, b: Person) bool {
-    _ = ctx;
+  pub fn lessThan(_: void, a: Person, b: Person) bool {
     if (a.parts == b.parts) return a.time < b.time;
     return a.parts > b.parts;
   }
@@ -215,7 +214,7 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 }
 
 pub const problems = EC.problemsForQuest(.{
-  .year = 2026,
+  .event = .{ .year = 2026 },
   .quest = 4,
   .parts = &.{
     .{ .run = &part1, .expected = 216326, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 27598 } },

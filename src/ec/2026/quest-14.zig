@@ -82,8 +82,7 @@ const Seam = struct {
   pieces: utils.OrderedPair(usize),
   size: usize,
 
-  pub fn lessThan(ctx: void, a: Seam, b: Seam) bool {
-    _ = ctx;
+  pub fn lessThan(_: void, a: Seam, b: Seam) bool {
     return a.size < b.size;
   }
 };
@@ -227,7 +226,7 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 }
 
 pub const problems = EC.problemsForQuest(.{
-  .year = 2026,
+  .event = .{ .year = 2026 },
   .quest = 14,
   .parts = &.{
     .{ .run = &part1, .expected = 282, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 67 } },

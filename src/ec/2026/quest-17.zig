@@ -89,12 +89,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 
     pub const State = Point;
 
-    pub fn getInitialState(ctx: Context) State {
-      _ = ctx;
-      return .{ .x = 0, .y = 0 };
-    }
-
-    pub fn isFinalState(ctx: Context, state: State) bool {
+    pub fn isEndState(ctx: Context, state: State) bool {
       return state.x == ctx.grid[0].len - 1 and state.y == ctx.grid.len - 1;
     }
 
@@ -105,7 +100,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
             if (point.get(u8, ctx.grid) == '#')
               try dijkstraCtx.enqueue(point, distance + 1);
     }
-  }, .{ .grid = grid }, allocator);
+  }, .{ .x = 0, .y = 0 }, .{ .grid = grid }, allocator);
 }
 
 const HoleTestResult = struct { walls: usize, edge: ?Direction };
@@ -188,7 +183,7 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 }
 
 pub const problems = EC.problemsForQuest(.{
-  .year = 2026,
+  .event = .{ .year = 2026 },
   .quest = 17,
   .parts = &.{
     .{ .run = &part1, .expected = 158, .@"test" = .{ .input = TEST_INPUT, .expected = 21 } },

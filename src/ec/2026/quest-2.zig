@@ -97,7 +97,7 @@ fn calculateTotalChecksum(rawInput: []const u8, allocator: std.mem.Allocator) !u
 }
 
 pub const problems = EC.problemsForQuest(.{
-  .year = 2026,
+  .event = .{ .year = 2026 },
   .quest = 2,
   .parts = &.{
     .{ .run = &calculateTotalChecksum, .expected = 459402, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 122157 } },

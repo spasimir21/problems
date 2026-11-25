@@ -22,181 +22,6 @@ const TEST_INPUT =
   \\#####################################################
   ;
 
-const MAX_DEPOSITS = 512;
-const DepositsMask = @Int(.unsigned, MAX_DEPOSITS);
-
-const Direction = enum {
-  L,
-  R,
-  T,
-  B,
-
-  pub fn opposite(self: Direction) Direction {
-    return switch (self) {
-      .L => .R,
-      .R => .L,
-      .T => .B,
-      .B => .T
-    };
-  }
-};
-
-const Connection = struct {
-  to: usize,
-  toDirection: Direction,
-  seconds: usize,
-  depositsMask: DepositsMask
-};
-
-const Node = utils.EnumMap(Direction, ?Connection);
-
-const Point = struct {
-  x: usize,
-  y: usize,
-
-  pub fn nextInDirection(self: Point, direction: Direction) ?Point {
-    return switch (direction) {
-      .L => if (self.x > 0) .{ .x = self.x - 1, .y = self.y } else null,
-      .R => .{ .x = self.x + 1, .y = self.y },
-      .T => if (self.y > 0) .{ .x = self.x, .y = self.y - 1 } else null,
-      .B => .{ .x = self.x, .y = self.y + 1 }
-    };
-  }
-
-  pub fn get(self: Point, comptime T: type, grid: []const []const T) ?T {
-    if (self.y >= grid.len or self.x >= grid[0].len) return null;
-    return grid[self.y][self.x];
-  }
-};
-
-const Graph = struct {
-  nodes: []const Node,
-  start: usize,
-  end: usize,
-  allDepositsMask: DepositsMask,
-
-  allocator: std.mem.Allocator,
-
-  pub fn create(grid: []const []const u8, allocator: std.mem.Allocator) !Graph {
-    var nodes: std.ArrayList(Node) = .empty;
-    defer nodes.deinit(allocator);
-
-    var nodesMap: std.AutoHashMap(Point, usize) = .init(allocator);
-    defer nodesMap.deinit();
-
-    var depositsMap: std.AutoHashMap(Point, usize) = .init(allocator);
-    defer depositsMap.deinit();
-
-    const startPoint = findPointOfScalar('S', grid).?;
-    const endPoint = findPointOfScalar('E', grid).?;
-
-    _ = try getConnectionFrom(startPoint, .L, grid, &nodes, &nodesMap, &depositsMap, allocator);
-
-    std.debug.assert(depositsMap.count() <= MAX_DEPOSITS);
-
-    return .{
-      .nodes = try nodes.toOwnedSlice(allocator),
-      .start = nodesMap.get(startPoint).?,
-      .end = nodesMap.get(endPoint).?,
-      .allDepositsMask = @intCast((@as(@Int(.unsigned, MAX_DEPOSITS + 1), 1) <<| depositsMap.count()) - 1),
-      .allocator = allocator
-    };
-  }
-
-  fn findPointOfScalar(value: u8, grid: []const []const u8) ?Point {
-    for (grid, 0..grid.len) |row, y|
-      if (std.mem.findScalar(u8, row, value)) |x|
-        return .{ .x = x, .y = y };
-
-    return null;
-  }
-
-  fn getConnectionFrom(
-    point: Point,
-    direction: Direction,
-    grid: []const []const u8,
-    nodes: *std.ArrayList(Node),
-    nodesMap: *std.AutoHashMap(Point, usize),
-    depositsMap: *std.AutoHashMap(Point, usize),
-    allocator: std.mem.Allocator
-  ) !Connection {
-    const symbol = point.get(u8, grid).?;
-
-    const depositsMask: DepositsMask = if (symbol != '@') 0 else mask: {
-      const index = (try depositsMap.getOrPutValue(point, depositsMap.count())).value_ptr.*;
-      break :mask @as(DepositsMask, 1) <<| index;
-    };
-
-    const node = nodesMap.get(point) orelse node: {
-      var openDirections: utils.EnumMap(Direction, bool) = .init(false);
-      for (utils.valuesOfEnum(Direction)) |connectionDirection|
-        if (point.nextInDirection(connectionDirection)) |nextPoint|
-          if (nextPoint.get(u8, grid)) |connectionSymbol|
-            if (connectionSymbol != '#')
-              openDirections.set(connectionDirection, true);
-
-      if (symbol != 'S' and symbol != 'E' and std.mem.countScalar(bool, &openDirections.values, true) < 3) {
-        for (utils.valuesOfEnum(Direction)) |connectionDirection|
-          if (connectionDirection != direction and openDirections.get(connectionDirection)) {
-            var connection = try getConnectionFrom(point.nextInDirection(connectionDirection).?, connectionDirection.opposite(), grid, nodes, nodesMap, depositsMap, allocator);
-            connection.seconds += 1;
-            connection.depositsMask |= depositsMask;
-            return connection;
-          };
-
-        unreachable;
-      }
-
-      const nodeIndex = nodes.items.len;
-      try nodes.append(allocator, .init(null));
-
-      try nodesMap.put(point, nodeIndex);
-
-      var tempNode: Node = .init(null);
-      for (utils.valuesOfEnum(Direction)) |connectionDirection|
-        if (openDirections.get(connectionDirection))
-          tempNode.set(
-            connectionDirection,
-            try getConnectionFrom(point.nextInDirection(connectionDirection).?, connectionDirection.opposite(), grid, nodes, nodesMap, depositsMap, allocator)
-          );
-
-      nodes.items[nodeIndex] = tempNode;
-
-      break :node nodeIndex;
-    };
-
-    return .{
-      .to = node,
-      .toDirection = direction,
-      .seconds = 1,
-      .depositsMask = depositsMask
-    };
-  }
-
-  pub fn print(self: Graph) void {
-    std.debug.print("Nodes ({d}):\n", .{ self.nodes.len });
-
-    for (self.nodes, 0..self.nodes.len) |node, i| {
-      std.debug.print("  {d}.\n", .{ i });
-      for (utils.valuesOfEnum(Direction)) |direction|
-        if (node.get(direction)) |connection|
-          std.debug.print(
-            "    -> {t}: {d}, {t}, {d} seconds, {b}\n",
-            .{ direction, connection.to, connection.toDirection, connection.seconds, connection.depositsMask }
-          );
-    }
-
-    std.debug.print(
-      "\nStart: {d}, End: {d}, Deposits: {d}\n",
-      .{ self.start, self.end, @popCount(self.allDepositsMask) }
-    );
-  }
-
-  pub fn deinit(self: Graph) void {
-    self.allocator.free(self.nodes);
-  }
-};
-
 const Input = struct {
   grid: []const []const u8,
   allocator: std.mem.Allocator,
@@ -221,130 +46,376 @@ const Input = struct {
   }
 };
 
+const Corridor = struct {
+  index: usize,
+  entrance: usize,
+  exit: usize,
+  seconds: usize,
+  deposits: usize
+};
+
+const Map = struct {
+  mainCorridorLength: usize,
+  corridors: []const Corridor,
+  allocator: std.mem.Allocator,
+
+  pub fn create(grid: []const []const u8, allocator: std.mem.Allocator) !Map {
+    var corridors: std.ArrayList(Corridor) = .empty;
+    defer corridors.deinit(allocator);
+
+    for (0..grid.len) |y| {
+      const row = grid[y];
+      if (row[0] != 'S') continue;
+
+      var corridorIndex: usize = 0;
+      mainCorridorWalk: for (1..row.len - 1) |x| {
+        if (grid[y - 1][x] == '#' and grid[y + 1][x] == '#') continue;
+
+        for (corridors.items) |corridor|
+          if (corridor.entrance == x or corridor.exit == x)
+            continue :mainCorridorWalk;
+
+        if (grid[y - 1][x] != '#')
+          if (try traceCorridor(x, y - 1, y, corridorIndex, grid, &corridors, allocator)) {
+            corridorIndex += 1;
+          };
+
+        if (grid[y + 1][x] != '#')
+          if (try traceCorridor(x, y + 1, y, corridorIndex, grid, &corridors, allocator)) {
+            corridorIndex += 1;
+          };
+      }
+
+      break;
+    }
+
+    return .{
+      .mainCorridorLength = grid[0].len,
+      .corridors = try corridors.toOwnedSlice(allocator),
+      .allocator = allocator
+    };
+  }
+
+  fn traceCorridor(
+    startX: usize,
+    startY: usize,
+    mainCorridorY: usize,
+    index: usize,
+    grid: []const []const u8,
+    corridors: *std.ArrayList(Corridor),
+    allocator: std.mem.Allocator
+  ) !bool {
+    var deposits: usize = 0;
+    var seconds: usize = 1;
+
+    var direction: enum { Up, Down } = if (mainCorridorY < startY) .Down else .Up;
+    var x = startX;
+    var y = startY;
+    while (y != mainCorridorY) : (seconds += 1) {
+      if (grid[y][x] == '@') deposits += 1;
+
+      if (grid[y][x + 1] != '#') {
+        x += 1;
+        continue;
+      }
+      
+      if (grid[y][x - 1] != '#') direction = if (direction == .Up) .Down else .Up;
+
+      switch (direction) {
+        .Down => y += 1,
+        .Up => y -= 1
+      }
+    }
+
+    if (deposits == 0) return false;
+
+    try corridors.append(allocator, .{
+      .index = index,
+      .entrance = startX,
+      .exit = x,
+      .seconds = seconds,
+      .deposits = deposits
+    });
+
+    try corridors.append(allocator, .{
+      .index = index,
+      .entrance = x,
+      .exit = startX,
+      .seconds = seconds,
+      .deposits = deposits
+    });
+
+    return true;
+  }
+
+  pub fn deinit(self: Map) void {
+    self.allocator.free(self.corridors);
+  }
+};
+
+const Vertex = union (enum) {
+  start,
+  end,
+  corridor: usize,
+
+  pub fn position(self: Vertex, map: Map) usize {
+    return switch (self) {
+      .start => 0,
+      .end => map.mainCorridorLength - 1,
+      .corridor => |i| map.corridors[i].entrance
+    };
+  }
+};
+
 fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
-  const graph: Graph = try .create(input.grid, allocator);
-  defer graph.deinit();
+  const map: Map = try .create(input.grid, allocator);
+  defer map.deinit();
+
+  var allCorridorsBitmask: u64 = 0;
+  for (map.corridors) |corridor| allCorridorsBitmask |= @as(u64, 1) <<| corridor.index;
 
   return utils.dijkstra(struct {
-    pub const Context = struct { graph: Graph };
+    pub const Context = struct { map: Map, allCorridorsBitmask: u64 };
 
-    pub const State = struct { node: usize, direction: Direction, depositsMask: DepositsMask };
+    pub const State = struct { vertex: Vertex, corridorsBitmask: u64 };
 
-    pub fn getInitialState(ctx: Context) State {
-      return .{ .node = ctx.graph.start, .direction = .L, .depositsMask = 0 };
-    }
-
-    pub fn isFinalState(ctx: Context, state: State) bool {
-      return state.node == ctx.graph.end and state.depositsMask == ctx.graph.allDepositsMask;
+    pub fn isEndState(ctx: Context, state: State) bool {
+      return state.vertex == .end and state.corridorsBitmask == ctx.allCorridorsBitmask;
     }
 
     pub fn enqueueConnectedStates(ctx: Context, state: State, distance: usize, dijkstraCtx: anytype) !void {
-      const connections = ctx.graph.nodes[state.node];
+      if (state.corridorsBitmask == ctx.allCorridorsBitmask) {
+        try dijkstraCtx.enqueue(
+          .{ .vertex = .end, .corridorsBitmask = state.corridorsBitmask },
+          distance + utils.absDiff(usize, state.vertex.position(ctx.map), ctx.map.mainCorridorLength - 1)
+        );
 
-      for (utils.valuesOfEnum(Direction)) |direction|
-        if (direction != state.direction)
-          if (connections.get(direction)) |connection|
-            try dijkstraCtx.enqueue(
-              .{
-                .node = connection.to,
-                .direction = connection.toDirection,
-                .depositsMask = state.depositsMask | connection.depositsMask
-              },
-              distance + connection.seconds
-            );
+        return;
+      }
+
+      if (state.vertex == .start) {
+        for (ctx.map.corridors, 0..) |corridor, i|
+          try dijkstraCtx.enqueue(
+            .{ .vertex = .{ .corridor = i }, .corridorsBitmask = state.corridorsBitmask },
+            distance + corridor.entrance
+          );
+
+        return;
+      }
+
+      const corridor = ctx.map.corridors[state.vertex.corridor];
+      if (state.corridorsBitmask & (@as(u64, 1) <<| corridor.index) != 0) return;
+
+      for (ctx.map.corridors, 0..) |nextCorridor, i| {
+        if (
+          nextCorridor.index == corridor.index and
+          nextCorridor.entrance == corridor.exit
+        )
+          continue;
+
+        try dijkstraCtx.enqueue(
+          .{ .vertex = .{ .corridor = i }, .corridorsBitmask = state.corridorsBitmask | (@as(u64, 1) <<| corridor.index) },
+          distance + corridor.seconds + utils.absDiff(usize, corridor.exit, nextCorridor.entrance)
+        );
+      }
     }
-  }, .{ .graph = graph }, allocator);
+  }, .{ .vertex = .start, .corridorsBitmask = 0 }, .{ .map = map, .allCorridorsBitmask = allCorridorsBitmask }, allocator);
 }
 
 fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
-  const graph: Graph = try .create(input.grid, allocator);
-  defer graph.deinit();
+  const map: Map = try .create(input.grid, allocator);
+  defer map.deinit();
 
-  const NEEDED_SULPHUR = 2026;
+  const SULPHUR_THRESHOLD = 2026;
 
   return utils.dijkstra(struct {
-    pub const Context = struct { graph: Graph };
+    pub const Context = struct { map: Map };
 
-    pub const State = struct { node: usize, direction: Direction, sulphur: usize };
+    pub const State = struct { vertex: Vertex, sulphur: usize };
 
-    pub fn getInitialState(ctx: Context) State {
-      return .{ .node = ctx.graph.start, .direction = .L, .sulphur = 0 };
-    }
-
-    pub fn isFinalState(ctx: Context, state: State) bool {
-      return state.node == ctx.graph.end and state.sulphur == NEEDED_SULPHUR;
+    pub fn isEndState(_: Context, state: State) bool {
+      return state.vertex == .end and state.sulphur >= SULPHUR_THRESHOLD;
     }
 
     pub fn enqueueConnectedStates(ctx: Context, state: State, distance: usize, dijkstraCtx: anytype) !void {
-      const connections = ctx.graph.nodes[state.node];
+      if (state.sulphur >= SULPHUR_THRESHOLD) {
+        try dijkstraCtx.enqueue(
+          .{ .vertex = .end, .sulphur = state.sulphur },
+          distance + utils.absDiff(usize, state.vertex.position(ctx.map), ctx.map.mainCorridorLength - 1)
+        );
 
-      for (utils.valuesOfEnum(Direction)) |direction|
-        if (direction != state.direction)
-          if (connections.get(direction)) |connection|
-            try dijkstraCtx.enqueue(
-              .{
-                .node = connection.to,
-                .direction = connection.toDirection,
-                .sulphur = @min(NEEDED_SULPHUR, state.sulphur + @popCount(connection.depositsMask))
-              },
-              distance + connection.seconds
-            );
+        return;
+      }
+
+      if (state.vertex == .start) {
+        for (ctx.map.corridors, 0..) |corridor, i|
+          try dijkstraCtx.enqueue(
+            .{ .vertex = .{ .corridor = i }, .sulphur = state.sulphur },
+            distance + corridor.entrance
+          );
+
+        return;
+      }
+
+      const corridor = ctx.map.corridors[state.vertex.corridor];
+      for (ctx.map.corridors, 0..) |nextCorridor, i| {
+        if (
+          nextCorridor.index == corridor.index and
+          nextCorridor.entrance == corridor.exit
+        )
+          continue;
+
+        try dijkstraCtx.enqueue(
+          .{ .vertex = .{ .corridor = i }, .sulphur = @min(SULPHUR_THRESHOLD, state.sulphur + corridor.deposits) },
+          distance + corridor.seconds + utils.absDiff(usize, corridor.exit, nextCorridor.entrance)
+        );
+      }
     }
-  }, .{ .graph = graph }, allocator);
+  }, .{ .vertex = .start, .sulphur = 0 }, .{ .map = map }, allocator);
+}
+
+const Cycle = struct {
+  seconds: usize = 0,
+  sulphur: usize = 0,
+  corridors: [2]?usize = @splat(null),
+
+  pub fn efficiency(self: Cycle) f64 {
+    return utils.asF64(self.sulphur) / utils.asF64(self.seconds);
+  }
+};
+
+fn findMostEfficientCycles(map: Map, allocator: std.mem.Allocator) ![]const Cycle {
+  var bestEfficiency: f64 = 0;
+
+  var cycles: std.ArrayList(Cycle) = .empty;
+  defer cycles.deinit(allocator);
+
+  for (map.corridors, 0..) |a, i|
+    for (map.corridors[i..], i..) |b, j| {
+      if (
+        b.index == a.index and
+        b.entrance == a.exit
+      )
+        continue;
+
+      var cycle: Cycle = .{};
+
+      cycle.seconds += b.seconds + utils.absDiff(usize, b.exit, a.entrance);
+      cycle.sulphur += b.deposits;
+      cycle.corridors[0] = j;
+
+      if (i != j) {
+        cycle.seconds += a.seconds + utils.absDiff(usize, a.exit, b.entrance);
+        cycle.sulphur += a.deposits;
+        cycle.corridors[1] = i;
+      }
+
+      if (cycle.efficiency() < bestEfficiency) continue;
+
+      if (cycle.efficiency() > bestEfficiency) {
+        cycles.clearRetainingCapacity();
+        bestEfficiency = cycle.efficiency();
+      }
+
+      try cycles.append(allocator, cycle);
+    };
+
+  return cycles.toOwnedSlice(allocator);
+}
+
+fn getMinimumSecondsUsingCycle(
+  map: Map,
+  cycle: Cycle,
+  targetSulphur: usize,
+  allocator: std.mem.Allocator
+) !usize {
+  const repeats = (try std.math.divFloor(usize, targetSulphur, cycle.sulphur)) -| 3;
+
+  return repeats * cycle.seconds +| try utils.dijkstra(struct {
+    pub const Context = struct { map: Map, sulphur: usize, cycle: Cycle };
+
+    pub const State = struct { vertex: Vertex, sulphur: usize, visitedCycle: bool };
+
+    pub fn isEndState(ctx: Context, state: State) bool {
+      return state.vertex == .end and state.sulphur == ctx.sulphur and state.visitedCycle;
+    }
+
+    pub fn enqueueConnectedStates(ctx: Context, state: State, distance: usize, dijkstraCtx: anytype) !void {
+      const visitedCycle = state.visitedCycle or (
+        state.vertex == .corridor and
+        std.mem.findScalar(?usize, &ctx.cycle.corridors, state.vertex.corridor) != null
+      );
+
+      if (state.sulphur == ctx.sulphur and visitedCycle) {
+        try dijkstraCtx.enqueue(
+          .{ .vertex = .end, .sulphur = state.sulphur, .visitedCycle = visitedCycle },
+          distance + utils.absDiff(usize, state.vertex.position(ctx.map), ctx.map.mainCorridorLength - 1)
+        );
+
+        return;
+      }
+
+      if (state.vertex == .start) {
+        for (ctx.map.corridors, 0..) |corridor, i|
+          try dijkstraCtx.enqueue(
+            .{ .vertex = .{ .corridor = i }, .sulphur = state.sulphur, .visitedCycle = visitedCycle },
+            distance + corridor.entrance
+          );
+
+        return;
+      }
+
+      const corridor = ctx.map.corridors[state.vertex.corridor];
+      if (state.sulphur + corridor.deposits > ctx.sulphur) return;
+
+      for (ctx.map.corridors, 0..) |nextCorridor, i| {
+        if (
+          nextCorridor.index == corridor.index and
+          nextCorridor.entrance == corridor.exit
+        )
+          continue;
+
+        try dijkstraCtx.enqueue(
+          .{ .vertex = .{ .corridor = i }, .sulphur = state.sulphur + corridor.deposits, .visitedCycle = visitedCycle },
+          distance + corridor.seconds + utils.absDiff(usize, corridor.exit, nextCorridor.entrance)
+        );
+      }
+    }
+  }, .{ .vertex = .start, .sulphur = 0, .visitedCycle = false }, .{ .map = map, .sulphur = targetSulphur - repeats * cycle.sulphur, .cycle = cycle }, allocator);
 }
 
 fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
-  const graph: Graph = try .create(input.grid, allocator);
-  defer graph.deinit();
+  const map: Map = try .create(input.grid, allocator);
+  defer map.deinit();
 
-  const NEEDED_SULPHUR = 2026;
+  const cycles = try findMostEfficientCycles(map, allocator);
+  defer allocator.free(cycles);
 
-  return utils.dijkstra(struct {
-    pub const Context = struct { graph: Graph };
+  var minSeconds: usize = std.math.maxInt(usize);
+  for (cycles) |cycle|
+    minSeconds = @min(
+      minSeconds,
+      try getMinimumSecondsUsingCycle(map, cycle, 202620262026, allocator)
+    );
 
-    pub const State = struct { node: usize, direction: Direction, sulphur: usize };
-
-    pub fn getInitialState(ctx: Context) State {
-      return .{ .node = ctx.graph.start, .direction = .L, .sulphur = 0 };
-    }
-
-    pub fn isFinalState(ctx: Context, state: State) bool {
-      return state.node == ctx.graph.end and state.sulphur == NEEDED_SULPHUR;
-    }
-
-    pub fn enqueueConnectedStates(ctx: Context, state: State, distance: usize, dijkstraCtx: anytype) !void {
-      const connections = ctx.graph.nodes[state.node];
-
-      for (utils.valuesOfEnum(Direction)) |direction|
-        if (direction != state.direction)
-          if (connections.get(direction)) |connection|
-            try dijkstraCtx.enqueue(
-              .{
-                .node = connection.to,
-                .direction = connection.toDirection,
-                .sulphur = @min(NEEDED_SULPHUR, state.sulphur + @popCount(connection.depositsMask))
-              },
-              distance + connection.seconds
-            );
-    }
-  }, .{ .graph = graph }, allocator);
+  return minSeconds;
 }
 
 pub const problems = EC.problemsForQuest(.{
-  .year = 2026,
+  .event = .{ .year = 2026 },
   .quest = 15,
   .parts = &.{
     .{ .run = &part1, .expected = 281, .@"test" = .{ .input = TEST_INPUT, .expected = 184 } },
     .{ .run = &part2, .expected = 12233, .@"test" = .{ .input = TEST_INPUT, .expected = 5448 } },
-    .{ .run = &part3, .expected = null, .@"test" = .{ .input = TEST_INPUT, .expected = 540320698784 } }
+    .{ .run = &part3, .expected = 258515506767, .@"test" = .{ .input = TEST_INPUT, .expected = 540320698784 } }
   }
 });

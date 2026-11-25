@@ -84,8 +84,7 @@ fn listProblemsAndTags(stdout: *std.Io.Writer, allocator: std.mem.Allocator) !vo
   while (tagIt.next()) |tag| : (index += 1) tags[index] = tag.*;
 
   std.mem.sort([]const u8, tags, {}, struct {
-    pub fn lessThan(ctx: void, a: []const u8, b: []const u8) bool {
-      _ = ctx;
+    pub fn lessThan(_: void, a: []const u8, b: []const u8) bool {
       return std.mem.order(u8, a, b) == .lt;
     }
   }.lessThan);

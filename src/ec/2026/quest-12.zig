@@ -153,7 +153,7 @@ fn solve(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 }
 
 pub const problems = EC.problemsForQuest(.{
-  .year = 2026,
+  .event = .{ .year = 2026 },
   .quest = 12,
   .parts = &.{
     .{ .run = &solve, .expected = 211, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 7 } },

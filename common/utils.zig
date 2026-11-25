@@ -11,6 +11,10 @@ pub fn countDifferences(comptime T: type, a: []const T, b: []const T) usize {
   return differences;
 }
 
+pub fn absDiff(comptime T: type, a: T, b: T) T {
+  return @max(a, b) - @min(a, b);
+}
+
 pub fn isBase10Digit(char: u8) bool {
   return char >= '0' and char <= '9';
 }
@@ -267,6 +271,10 @@ pub fn asUnsigned(n: anytype) @Int(.unsigned, @typeInfo(@TypeOf(n)).int.bits) {
   return @intCast(n);
 }
 
+pub fn asF64(n: anytype) f64 {
+  return @floatFromInt(n);
+}
+
 pub fn RLE(comptime T: type) type {
   return struct {
     pub const Group = struct { value: T, count: usize };
@@ -343,13 +351,12 @@ pub fn EnumMap(comptime E: type, comptime T: type) type {
   };
 }
 
-pub fn dijkstra(comptime T: type, context: T.Context, allocator: std.mem.Allocator) !usize {
+pub fn dijkstra(comptime T: type, initialState: T.State, context: T.Context, allocator: std.mem.Allocator) !usize {
   const Entry = struct {
     state: T.State,
     distance: usize,
 
-    pub fn compare(ctx: void, a: @This(), b: @This()) std.math.Order {
-      _ = ctx;
+    pub fn compare(_: void, a: @This(), b: @This()) std.math.Order {
       return std.math.order(a.distance, b.distance);
     }
   };
@@ -376,13 +383,12 @@ pub fn dijkstra(comptime T: type, context: T.Context, allocator: std.mem.Allocat
 
   const dijkstraContext: DijkstraContext = .{ .distances = &distances, .queue = &queue, .allocator = allocator };
 
-  const initialState = T.getInitialState(context);
   try queue.push(allocator, .{ .state = initialState, .distance = 0 });
   try distances.put(initialState, 0);
 
   while (queue.pop()) |current| {
     if (current.distance > distances.get(current.state).?) continue;
-    if (T.isFinalState(context, current.state)) return current.distance;
+    if (T.isEndState(context, current.state)) return current.distance;
     try T.enqueueConnectedStates(context, current.state, current.distance, dijkstraContext);
   }
 

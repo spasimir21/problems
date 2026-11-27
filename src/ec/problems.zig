@@ -7,6 +7,7 @@ pub const problems = Problem.group(
     .tags = &.{ "ec" }
   },
   .{
-    @import("./2026/problems.zig").problems
+    @import("./2026/problems.zig").problems,
+    @import("./story-4/problems.zig").problems
   }
 );

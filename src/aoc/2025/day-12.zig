@@ -93,6 +93,6 @@ pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 12,
   .parts = &.{
-    .{ .run = &part1, .expected = 526 }
+    .{ .run = &part1 }
   }
 });

@@ -150,8 +150,8 @@ pub const problems = EC.problemsForQuest(.{
   .event = .{ .story = 4 },
   .quest = 1,
   .parts = &.{
-    .{ .run = &part1, .expected = 275, .@"test" = .{ .input = TEST_INPUT, .expected = 34 } },
-    .{ .run = &part2, .expected = 32482, .@"test" = .{ .input = TEST_INPUT, .expected = 43 } },
-    .{ .run = &part3, .expected = 40290, .@"test" = .{ .input = TEST_INPUT, .expected = 27 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 34 } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 43 } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 27 } }
   }
 });

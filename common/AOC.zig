@@ -9,7 +9,6 @@ pub const TestOptions = struct {
 
 pub const PartOptions = struct {
   run: Problem.Func,
-  expected: ?usize = null,
   @"test": ?TestOptions = null
 };
 
@@ -69,9 +68,8 @@ pub fn problemsForDay(comptime options: DayOptions) [problemsForDayCount(options
 
     if (part.@"test") |t| {
       problems[index] = .{
-        .id = partId ++ "-test",
+        .id = partId ++ ":test",
         .name = partName ++ ", Test",
-        .tags = &.{ partId, "test" },
         .input = .{ .literal = t.input },
         .expected = t.expected,
         .func = t.run orelse part.run
@@ -83,9 +81,7 @@ pub fn problemsForDay(comptime options: DayOptions) [problemsForDayCount(options
     problems[index] = .{
       .id = partId,
       .name = partName,
-      .tags = &.{ partId },
       .input = input,
-      .expected = part.expected,
       .func = part.run,
       .fetch = .{
         .context = &FetchContext { .year = options.year, .day = options.day },
@@ -98,9 +94,8 @@ pub fn problemsForDay(comptime options: DayOptions) [problemsForDayCount(options
 
   return Problem.group(
     .{
-      .idPrefix = std.fmt.comptimePrint("day-{d}-", .{ options.day }),
-      .namePrefix = std.fmt.comptimePrint("Day {d}, ", .{ options.day }),
-      .tags = &.{ std.fmt.comptimePrint("day-{d}", .{ options.day }), }
+      .groupId = std.fmt.comptimePrint("day-{d}", .{ options.day }),
+      .namePrefix = std.fmt.comptimePrint("Day {d}, ", .{ options.day })
     },
     .{ problems }
   );

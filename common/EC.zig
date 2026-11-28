@@ -9,7 +9,6 @@ pub const TestOptions = struct {
 
 pub const PartOptions = struct {
   run: Problem.Func,
-  expected: ?usize = null,
   @"test": ?TestOptions = null
 };
 
@@ -154,9 +153,8 @@ pub fn problemsForQuest(comptime options: QuestOptions) [problemsForQuestCount(o
 
     if (part.@"test") |t| {
       problems[index] = .{
-        .id = partId ++ "-test",
+        .id = partId ++ ":test",
         .name = partName ++ ", Test",
-        .tags = &.{ partId, "test" },
         .input = .{ .literal = t.input },
         .expected = t.expected,
         .func = t.run orelse part.run
@@ -168,11 +166,9 @@ pub fn problemsForQuest(comptime options: QuestOptions) [problemsForQuestCount(o
     problems[index] = .{
       .id = partId,
       .name = partName,
-      .tags = &.{ partId },
       .input = .{
         .path = std.fmt.comptimePrint("ec/{f}/quest-{d}-{d}.txt", .{ options.event, options.quest, n })
       },
-      .expected = part.expected,
       .func = part.run,
       .fetch = .{
         .context = &FetchContext {
@@ -189,9 +185,8 @@ pub fn problemsForQuest(comptime options: QuestOptions) [problemsForQuestCount(o
 
   return Problem.group(
     .{
-      .idPrefix = std.fmt.comptimePrint("quest-{d}-", .{ options.quest }),
-      .namePrefix = std.fmt.comptimePrint("Quest {d}, ", .{ options.quest }),
-      .tags = &.{ std.fmt.comptimePrint("quest-{d}", .{ options.quest }), }
+      .groupId = std.fmt.comptimePrint("quest-{d}", .{ options.quest }),
+      .namePrefix = std.fmt.comptimePrint("Quest {d}, ", .{ options.quest })
     },
     .{ problems }
   );

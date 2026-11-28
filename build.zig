@@ -1,5 +1,45 @@
 const std = @import("std");
 
+pub const Filter = struct {
+  requiredTags: []const []const u8,
+  forbiddenTags: []const []const u8
+};
+
+fn parseFilter(tags: []const u8, allocator: std.mem.Allocator) !Filter {
+  var it = std.mem.splitScalar(u8, tags, ',');
+
+  var forbiddenCount: usize = 0;
+  var requiredCount: usize = 0;
+  while (it.next()) |raw| {
+    const tag = std.mem.trim(u8, raw, " ");
+    if (tag.len == 0) continue;
+
+    if (tag[0] == '!') forbiddenCount += 1
+    else requiredCount += 1;
+  }
+
+  const forbiddenTags = try allocator.alloc([]const u8, forbiddenCount);
+  const requiredTags = try allocator.alloc([]const u8, requiredCount);
+
+  forbiddenCount = 0;
+  requiredCount = 0;
+  it.reset();
+  while (it.next()) |raw| {
+    const tag = std.mem.trim(u8, raw, " ");
+    if (tag.len == 0) continue;
+
+    if (tag[0] == '!') {
+      forbiddenTags[forbiddenCount] = tag[1..];
+      forbiddenCount += 1;
+    } else {
+      requiredTags[requiredCount] = tag;
+      requiredCount += 1;
+    }
+  }
+
+  return .{ .forbiddenTags = forbiddenTags, .requiredTags = requiredTags };
+}
+
 pub fn build(b: *std.Build) void {
   const target = b.standardTargetOptions(.{});
   const optimize = b.standardOptimizeOption(.{});
@@ -19,25 +59,18 @@ pub fn build(b: *std.Build) void {
   const config = b.addOptions();
   main.addOptions("config", config);
 
-  config.addOption(
-    []const u8,
-    "staticTagsList",
-    b.option(
-      []const u8,
-      "tags",
-      "A comma-separated list of tags used to filter which problems are included in the build"
-    ) orelse ""
-  );
+  const filter =
+    parseFilter(
+      b.option(
+        []const u8,
+        "tags",
+        "A comma-separated list of tags used to filter which problems are included in the build"
+      ) orelse "",
+      b.allocator
+    ) catch |err| @panic(@errorName(err));
 
-  config.addOption(
-    []const u8,
-    "inputsRoot",
-    b.option(
-      []const u8,
-      "inputs-root",
-      "The root of the inputs directory (default: ./inputs)"
-    ) orelse "./inputs"
-  );
+  config.addOption([]const []const u8, "requiredTags", filter.requiredTags);
+  config.addOption([]const []const u8, "forbiddenTags", filter.forbiddenTags);
 
   const exe = b.addExecutable(.{ .name = "problems", .root_module = main });
 

@@ -414,8 +414,8 @@ pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 15,
   .parts = &.{
-    .{ .run = &part1, .expected = 281, .@"test" = .{ .input = TEST_INPUT, .expected = 184 } },
-    .{ .run = &part2, .expected = 12233, .@"test" = .{ .input = TEST_INPUT, .expected = 5448 } },
-    .{ .run = &part3, .expected = 258515506767, .@"test" = .{ .input = TEST_INPUT, .expected = 540320698784 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 184 } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 5448 } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 540320698784 } }
   }
 });

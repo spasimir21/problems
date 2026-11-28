@@ -100,8 +100,8 @@ pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 2,
   .parts = &.{
-    .{ .run = &calculateTotalChecksum, .expected = 459402, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 122157 } },
-    .{ .run = &calculateTotalChecksum, .expected = 62309369142, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 122157 } },
-    .{ .run = &calculateTotalChecksum, .expected = 598283942139, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 122157 } }
+    .{ .run = &calculateTotalChecksum, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 122157 } },
+    .{ .run = &calculateTotalChecksum, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 122157 } },
+    .{ .run = &calculateTotalChecksum, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 122157 } }
   }
 });

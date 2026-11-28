@@ -160,8 +160,8 @@ pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 6,
   .parts = &.{
-    .{ .run = &part1, .expected = 48, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 7 } },
-    .{ .run = &part2, .expected = 818, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 6 } },
-    .{ .run = &part3, .expected = 1631, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 3 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 7 } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 6 } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 3 } }
   }
 });

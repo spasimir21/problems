@@ -163,8 +163,8 @@ pub const problems = EC.problemsForQuest(.{
   .event = .{ .story = 4 },
   .quest = 2,
   .parts = &.{
-    .{ .run = &part1, .expected = 70, .@"test" = .{ .input = TEST_INPUT, .expected = 8 } },
-    .{ .run = &part2, .expected = 1681, .@"test" = .{ .input = TEST_INPUT, .expected = 25 } },
-    .{ .run = &part3, .expected = 15994, .@"test" = .{ .input = TEST_INPUT, .expected = 42 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 8 } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 25 } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 42 } }
   }
 });

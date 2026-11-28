@@ -21,15 +21,13 @@ pub const Fetch = struct {
 
 id: []const u8,
 name: []const u8,
-tags: []const []const u8,
 input: Input,
 func: Func,
 expected: ?usize = null,
 fetch: ?Fetch = null,
 
 pub const GroupOptions = struct {
-  tags: []const []const u8 = &.{},
-  idPrefix: []const u8 = "",
+  groupId: ?[]const u8 = null,
   namePrefix: []const u8 = ""
 };
 
@@ -45,16 +43,11 @@ pub fn group(comptime options: GroupOptions, comptime problemLists: anytype) [to
   var index: usize = 0;
   for (0..@typeInfo(@TypeOf(problemLists)).@"struct".fields.len) |problemListIndex|
     for (problemLists[problemListIndex]) |problem| {
-      var newTags: [options.tags.len + problem.tags.len][]const u8 = undefined;
-      for (0..options.tags.len) |i| newTags[i] = options.tags[i];
-      for (0..problem.tags.len) |i| newTags[options.tags.len + i] = problem.tags[i];
-
-      const newTagsConst = newTags;
-
       problems[index] = .{
-        .id = options.idPrefix ++ problem.id,
+        .id = 
+          if (options.groupId) |groupId| groupId ++ ":" ++ problem.id
+          else problem.id,
         .name = options.namePrefix ++ problem.name,
-        .tags = &newTagsConst,
         .input = problem.input,
         .func = problem.func,
         .expected = problem.expected,
@@ -77,8 +70,13 @@ pub const Filter = struct {
   }
 };
 
+pub fn tags(self: Problem) std.mem.SplitIterator(u8, .scalar) {
+  return std.mem.splitScalar(u8, self.id, ':');
+}
+
 pub fn testFilter(self: Problem, filter: Filter) bool {
   @setEvalBranchQuota(1_000_000);
+  var tagsIt = self.tags();
 
   for (filter.requiredTags) |requiredTag|
     if (std.mem.eql(u8, self.id, requiredTag)) return true;
@@ -86,12 +84,14 @@ pub fn testFilter(self: Problem, filter: Filter) bool {
   for (filter.forbiddenTags) |forbiddenTag| {
     if (std.mem.eql(u8, self.id, forbiddenTag)) return false;
 
-    for (self.tags) |tag|
+    tagsIt.reset();
+    while (tagsIt.next()) |tag|
       if (std.mem.eql(u8, tag, forbiddenTag)) return false;
   }
 
   for (filter.requiredTags) |requiredTag| {
-    for (self.tags) |tag| {
+    tagsIt.reset();
+    while (tagsIt.next()) |tag| {
       if (std.mem.eql(u8, tag, requiredTag)) break;
     } else return false;
   }
@@ -103,6 +103,7 @@ pub const Status = enum { Correct, Incorrect, Unknown };
 
 pub const Result = struct {
   result: anyerror!usize,
+  expected: ?usize,
   duration: std.Io.Duration,
   peakMemory: usize,
   status: Status
@@ -127,6 +128,7 @@ fn getInput(
 pub fn run(
   self: Problem,
   inputsRoot: []const u8,
+  externalExpected: ?usize,
   stdout: *std.Io.Writer,
   io: std.Io,
   allocator: std.mem.Allocator
@@ -144,10 +146,12 @@ pub fn run(
   const result = if (input) |i| self.func(i, trackingAllocator.allocator()) else error.MissingInput;
   const duration = startTime.durationTo(.now(io, .boot));
 
+  const expected = if (externalExpected) |e| e else self.expected;
+
   const status: Status =
     if (result) |value|
-      (if (self.expected) |expected|
-        (if (value == expected) .Correct else .Incorrect)
+      (if (expected) |e|
+        (if (value == e) .Correct else .Incorrect)
         else .Unknown)
     else |_| .Incorrect;
 
@@ -156,7 +160,7 @@ pub fn run(
   switch (status) {
     .Correct => try stdout.writeAll("\x1b[32mCorrect\x1b[39m"),
     .Incorrect => {
-      if (result) |_| try stdout.print("\x1b[31mIncorrect: expected {d}\x1b[39m", .{ self.expected.? })
+      if (result) |_| try stdout.print("\x1b[31mIncorrect: expected {d}\x1b[39m", .{ expected.? })
       else |err| try stdout.print("\x1b[31mError: {t}\x1b[39m", .{ err });
     },
     .Unknown => try stdout.writeAll("\x1b[33mUnknown\x1b[39m"),
@@ -174,6 +178,7 @@ pub fn run(
 
   return .{
     .result = result,
+    .expected = expected,
     .duration = duration,
     .peakMemory = trackingAllocator.peak,
     .status = status

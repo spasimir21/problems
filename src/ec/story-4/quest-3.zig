@@ -156,8 +156,8 @@ pub const problems = EC.problemsForQuest(.{
   .event = .{ .story = 4 },
   .quest = 3,
   .parts = &.{
-    .{ .run = &part1, .expected = 212, .@"test" = .{ .input = TEST_INPUT, .expected = 27 } },
-    .{ .run = &part2and3, .expected = 10857, .@"test" = .{ .input = TEST_INPUT, .expected = 15 } },
-    .{ .run = &part2and3, .expected = 434802611015216 }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 27 } },
+    .{ .run = &part2and3, .@"test" = .{ .input = TEST_INPUT, .expected = 15 } },
+    .{ .run = &part2and3 }
   }
 });

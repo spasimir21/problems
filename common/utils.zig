@@ -1,5 +1,9 @@
 const std = @import("std");
 
+pub fn ascAlphabetical(_: void, a: []const u8, b: []const u8) bool {
+  return std.mem.order(u8, a, b) == .lt;
+}
+
 pub fn countDifferences(comptime T: type, a: []const T, b: []const T) usize {
   std.debug.assert(a.len == b.len);
 

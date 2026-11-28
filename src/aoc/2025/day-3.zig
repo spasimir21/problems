@@ -67,7 +67,7 @@ pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 3,
   .parts = &.{
-    .{ .run = &part1, .expected = 17445, .@"test" = .{ .input = TEST_INPUT, .expected = 357 } },
-    .{ .run = &part2, .expected = 173229689350551, .@"test" = .{ .input = TEST_INPUT, .expected = 3121910778619 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 357 } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 3121910778619 } }
   }
 });

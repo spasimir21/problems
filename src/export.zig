@@ -20,7 +20,6 @@ pub const Format = enum {
 pub const ProblemExport = struct {
   id: []const u8,
   name: []const u8,
-  tags: []const []const u8,
   expected: ?usize,
   result: union (enum) {
     value: usize,
@@ -59,8 +58,7 @@ fn prepareProblemsForExport(problems: []const Problem.WithResult, allocator: std
     try problemExports.append(allocator, .{
       .id = problem.problem.id,
       .name = problem.problem.name,
-      .tags = problem.problem.tags,
-      .expected = problem.problem.expected,
+      .expected = problem.result.expected,
       .result = if (problem.result.result) |value| .{ .value = value } else |err| .{ .@"error" = @errorName(err) },
       .durationMs = @intCast(problem.result.duration.toMilliseconds()),
       .peakMemory = problem.result.peakMemory,
@@ -117,7 +115,6 @@ fn exportCSV(@"export": Export, writer: *std.Io.Writer) !void {
   try writer.writeAll(
     "\"ID\"," ++
     "\"Name\"," ++
-    "\"Tags\"," ++
     "\"Expected\"," ++
     "\"Result\"," ++
     "\"Status\"," ++
@@ -127,13 +124,6 @@ fn exportCSV(@"export": Export, writer: *std.Io.Writer) !void {
 
   for (@"export".problems) |problem| {
     try writer.print("{f},{f},", .{ csvString(problem.id), csvString(problem.name) });
-
-    try writer.writeByte('"');
-    for (problem.tags, 1..) |tag, i| {
-      try writeAsEscapedCSVStringContent(tag, writer);
-      if (i < problem.tags.len) try writer.writeAll(", ");
-    }
-    try writer.writeAll("\",");
 
     if (problem.expected) |expected| try writer.print("{d},", .{ expected })
     else try writer.writeByte(',');

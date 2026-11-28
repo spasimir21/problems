@@ -2,9 +2,8 @@ const Problem = @import("common").Problem;
 
 pub const problems = Problem.group(
   .{
-    .idPrefix = "2025-",
-    .namePrefix = "2025 ",
-    .tags = &.{ "2025" }
+    .groupId = "2025",
+    .namePrefix = "2025 "
   },
   .{
     @import("./day-1.zig").problems,

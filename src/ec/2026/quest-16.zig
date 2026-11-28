@@ -104,8 +104,8 @@ pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 16,
   .parts = &.{
-    .{ .run = &part1, .expected = 56, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 26 } },
-    .{ .run = &part2, .expected = 24915794, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 1053 } },
-    .{ .run = &part3, .expected = 24733232111328, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 135154 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 26 } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 1053 } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 135154 } }
   }
 });

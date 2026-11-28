@@ -34,7 +34,7 @@ const CLI = common.CLI.ArgumentParser("problems", "[...tags] [...!tags]", &.{
     .name = "submit",
     .kind = .Flag,
     .shortName = "s",
-    .description = "Automatically submit the results of problems without a known answer."
+    .description = "Automatically submits the results of problems without a currently known answer."
   },
   .{
     .name = "secrets",
@@ -63,7 +63,7 @@ const CLI = common.CLI.ArgumentParser("problems", "[...tags] [...!tags]", &.{
     .name = "pure",
     .kind = .Flag,
     .shortName = "p",
-    .description = "Stops the modification of all files (inputs, expected answers and export)."
+    .description = "Stops the modification of all files (inputs, expected answers and exports)."
   }
 });
 
@@ -257,7 +257,8 @@ fn runnerMain(rawArgs: std.process.Args, allocator: std.mem.Allocator, io: std.I
       .{
         .inputsRoot = args.@"inputs-root",
         .fetchInput = args.@"fetch-inputs",
-        .submitAnswer = args.submit
+        .submitAnswer = args.submit,
+        .pure = args.pure
       },
       &answers,
       &secrets,

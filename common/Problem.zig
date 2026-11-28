@@ -160,6 +160,7 @@ fn fetchInput(
   self: Problem,
   inputsRoot: []const u8,
   secrets: *const std.StringHashMap([]const u8),
+  pure: bool,
   stdout: *std.Io.Writer,
   io: std.Io,
   allocator: std.mem.Allocator
@@ -171,14 +172,17 @@ fn fetchInput(
 
   const input = try self.client.?.vtable.fetchInput.?(self.client.?.context, secrets, io, allocator);
 
-  const cwd: std.Io.Dir = .cwd();
+  if (!pure) {
+    const cwd: std.Io.Dir = .cwd();
 
-  const path = try std.fs.path.join(allocator, &.{ inputsRoot, self.input.path });
-  defer allocator.free(path);
+    const path = try std.fs.path.join(allocator, &.{ inputsRoot, self.input.path });
+    defer allocator.free(path);
 
-  if (std.fs.path.dirname(path)) |dirname| try cwd.createDirPath(io, dirname);
+    if (std.fs.path.dirname(path)) |dirname| try cwd.createDirPath(io, dirname);
 
-  try cwd.writeFile(io, .{ .sub_path = path, .data = input });
+    try cwd.writeFile(io, .{ .sub_path = path, .data = input });
+  }
+
   return input;
 }
 
@@ -219,7 +223,8 @@ fn submitAnswer(
 pub const RunOptions = struct {
   inputsRoot: []const u8,
   fetchInput: bool = false,
-  submitAnswer: bool = false
+  submitAnswer: bool = false,
+  pure: bool = false
 };
 
 pub fn run(
@@ -232,7 +237,7 @@ pub fn run(
   allocator: std.mem.Allocator
 ) !Result {
   var input = try self.getInput(options.inputsRoot, io, allocator);
-  if (input == null and options.fetchInput) input = try self.fetchInput(options.inputsRoot, secrets, stdout, io, allocator);
+  if (input == null and options.fetchInput) input = try self.fetchInput(options.inputsRoot, secrets, options.pure, stdout, io, allocator);
   defer if (self.input == .path and input != null) allocator.free(input.?);
 
   var trackingAllocator: TrackingAllocator = .{ .backingAllocator = allocator };

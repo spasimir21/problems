@@ -1,5 +1,9 @@
-const AOC = @import("common").AOC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const AOC = common.AOC;
 
 const TEST_INPUT =
   \\123 328  51 64 
@@ -10,7 +14,7 @@ const TEST_INPUT =
 
 pub const Operation = enum { Add, Multiply };
 
-pub const Problem = struct {
+pub const MathProblem = struct {
   operation: Operation,
   startColumn: usize,
   width: usize
@@ -49,7 +53,7 @@ pub const Input = struct {
     self.allocator.free(self.lines);
   }
 
-  pub fn next(self: *Input) !?Problem {
+  pub fn next(self: *Input) !?MathProblem {
     if (self.column >= self.lastLine.len) return null;
     const startColumn = self.column;
 
@@ -73,7 +77,7 @@ pub const Input = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -96,10 +100,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     total += result;
   }
 
-  return total;
+  return .{ .usize = total };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -128,14 +132,14 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     total += result;
   }
 
-  return total;
+  return .{ .usize = total };
 }
 
 pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 6,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 4277556 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 3263827 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 4277556 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 3263827 } } }
   }
 });

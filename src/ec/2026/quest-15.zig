@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -163,7 +164,7 @@ const Vertex = union (enum) {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -175,7 +176,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     if (corridor.deposits > 0) allCorridorsBitmask |= @as(u64, 1) <<| corridor.index;
   }
 
-  return utils.dijkstra(struct {
+  return .{ .usize = try utils.dijkstra(struct {
     pub const Context = struct { map: Map, allCorridorsBitmask: u64 };
 
     pub const State = struct { vertex: Vertex, corridorsBitmask: u64 };
@@ -221,10 +222,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
         );
       }
     }
-  }, .{ .vertex = .start, .corridorsBitmask = 0 }, .{ .map = map, .allCorridorsBitmask = allCorridorsBitmask }, allocator);
+  }, .{ .vertex = .start, .corridorsBitmask = 0 }, .{ .map = map, .allCorridorsBitmask = allCorridorsBitmask }, allocator) };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -233,7 +234,7 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 
   const SULPHUR_THRESHOLD = 2026;
 
-  return utils.dijkstra(struct {
+  return .{ .usize = try utils.dijkstra(struct {
     pub const Context = struct { map: Map };
 
     pub const State = struct { vertex: Vertex, sulphur: usize };
@@ -276,7 +277,7 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
         );
       }
     }
-  }, .{ .vertex = .start, .sulphur = 0 }, .{ .map = map }, allocator);
+  }, .{ .vertex = .start, .sulphur = 0 }, .{ .map = map }, allocator) };
 }
 
 const Cycle = struct {
@@ -389,7 +390,7 @@ fn getMinimumSecondsUsingCycle(
   }, .{ .vertex = .start, .sulphur = 0, .visitedCycle = false }, .{ .map = map, .sulphur = targetSulphur - repeats * cycle.sulphur, .cycle = cycle }, allocator);
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -406,15 +407,15 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
       try getMinimumSecondsUsingCycle(map, cycle, 202620262026, allocator)
     );
 
-  return minSeconds;
+  return .{ .usize = minSeconds };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 15,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 184 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 5448 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 540320698784 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 184 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 5448 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 540320698784 } } }
   }
 });

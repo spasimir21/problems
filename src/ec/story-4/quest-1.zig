@@ -1,5 +1,9 @@
-const EC = @import("common").EC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const EC = common.EC;
 
 const TEST_INPUT =
   \\1,1,1,1,1
@@ -8,7 +12,7 @@ const TEST_INPUT =
   \\5,1,2,1,2,7,1,2,1,2,7,1,2,1,2
   ;
 
-fn part1(input: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(input: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var visited: std.AutoHashMap(usize, void) = .init(allocator);
   defer visited.deinit();
 
@@ -32,10 +36,10 @@ fn part1(input: []const u8, allocator: std.mem.Allocator) !usize {
     result += position;
   }
 
-  return result;
+  return .{ .usize = result };
 }
 
-fn part2(input: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(input: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var visited: std.AutoHashMap(usize, void) = .init(allocator);
   defer visited.deinit();
 
@@ -62,7 +66,7 @@ fn part2(input: []const u8, allocator: std.mem.Allocator) !usize {
     result += position;
   }
 
-  return result;
+  return .{ .usize = result };
 }
 
 const Arc = struct {
@@ -80,7 +84,7 @@ const Arc = struct {
   }
 };
 
-fn part3(input: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(input: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var arcs: std.ArrayList(Arc) = .empty;
   defer arcs.deinit(allocator);
 
@@ -143,15 +147,15 @@ fn part3(input: []const u8, allocator: std.mem.Allocator) !usize {
     result += position;
   }
 
-  return result;
+  return .{ .usize = result };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .story = 4 },
   .quest = 1,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 34 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 43 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 27 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 34 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 43 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 27 } } }
   }
 });

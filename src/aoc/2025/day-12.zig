@@ -1,5 +1,9 @@
-const AOC = @import("common").AOC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const AOC = common.AOC;
 
 const PRESENT_SIZE = 3;
 const PRESENT_COUNT = 6;
@@ -57,7 +61,7 @@ pub const Input = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
   
   var input: Input = .init(rawInput);
@@ -86,7 +90,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     std.debug.panic("Ambigious board, sophisticated check not yet implemented (and apparently not needed)!\n", .{});
   }
 
-  return valid;
+  return .{ .usize = valid };
 }
 
 pub const problems = AOC.problemsForDay(.{

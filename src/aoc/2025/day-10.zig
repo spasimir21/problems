@@ -1,5 +1,9 @@
-const AOC = @import("common").AOC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const AOC = common.AOC;
 
 const TEST_INPUT =
   \\[.##.] (3) (1,3) (2) (2,3) (0,2) (0,1) {3,5,4,7}
@@ -117,7 +121,7 @@ const ParityIterator = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput, allocator);
   defer input.deinit();
 
@@ -135,7 +139,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     totalClicks += fewestClicks orelse return error.InvalidLights;
   }
 
-  return totalClicks;
+  return .{ .usize = totalClicks };
 }
 
 fn getFewestClicksForJoltage(joltage: Joltage, buttons: []const Button, cache: *std.AutoHashMap(Joltage, ?usize)) !?usize {
@@ -176,7 +180,7 @@ fn getFewestClicksForJoltage(joltage: Joltage, buttons: []const Button, cache: *
   return fewestClicks;
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput, allocator);
   defer input.deinit();
 
@@ -190,14 +194,14 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     totalClicks += try getFewestClicksForJoltage(machine.joltage, machine.buttons, &cache) orelse return error.InvalidJoltage;
   }
 
-  return totalClicks;
+  return .{ .usize = totalClicks };
 }
 
 pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 10,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 7 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 33 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 7 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 33 } } }
   }
 });

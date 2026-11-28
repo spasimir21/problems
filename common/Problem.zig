@@ -10,12 +10,42 @@ pub const Input = union (enum) {
   path: []const u8
 };
 
-pub const Func = *const fn([]const u8, std.mem.Allocator) anyerror!usize;
+pub const Answer = union (enum) {
+  usize: usize,
+  ownedString: []const u8,
+  borrowedString: []const u8,
+
+  pub fn deinit(self: Answer, allocator: std.mem.Allocator) void {
+    if (self == .ownedString) allocator.free(self.ownedString);
+  }
+
+  pub fn asString(self: Answer, buffer: []u8) []const u8 {
+    return switch (self) {
+      .ownedString, .borrowedString => |s| s,
+      .usize => |n| buffer[0..std.fmt.printInt(buffer, n, 10, .lower, .{})]
+    };
+  }
+
+  pub fn equal(self: Answer, other: Answer) bool {
+    var a: [32]u8 = undefined;
+    var b: [32]u8 = undefined;
+    return std.mem.eql(u8, self.asString(&a), other.asString(&b)); 
+  }
+
+  pub fn format(self: Answer, writer: *std.Io.Writer) !void {
+    switch (self) {
+      .usize => |v| try writer.print("{d}", .{ v }),
+      .ownedString, .borrowedString => |v| try writer.writeAll(v)
+    }
+  }
+};
+
+pub const Func = *const fn([]const u8, std.mem.Allocator) anyerror!Answer;
 
 pub const Client = struct {
   pub const VTable = struct {
     fetchInput: ?*const fn(*const anyopaque, *const std.StringHashMap([]const u8), std.Io, std.mem.Allocator) anyerror![]const u8 = null,
-    submitAnswer: ?*const fn(*const anyopaque, usize, *const std.StringHashMap([]const u8), std.Io, std.mem.Allocator) anyerror!Status = null
+    submitAnswer: ?*const fn(*const anyopaque, Answer, *const std.StringHashMap([]const u8), std.Io, std.mem.Allocator) anyerror!Status = null
   };
 
   context: *const anyopaque,
@@ -26,7 +56,7 @@ id: []const u8,
 name: []const u8,
 input: Input,
 func: Func,
-expected: ?usize = null,
+expected: ?Answer = null,
 client: ?Client = null,
 
 pub const GroupOptions = struct {
@@ -105,14 +135,26 @@ pub fn testFilter(self: Problem, filter: Filter) bool {
 pub const Status = enum { Correct, Incorrect, Unknown };
 
 pub const Result = struct {
-  result: anyerror!usize,
-  expected: ?usize,
+  answer: anyerror!Answer,
+  expected: ?Answer,
   duration: std.Io.Duration,
   peakMemory: usize,
-  status: Status
+  status: Status,
+
+  pub fn deinit(self: Result, allocator: std.mem.Allocator) void {
+    if (self.answer) |answer| answer.deinit(allocator)
+    else |_| {}
+  }
 };
 
-pub const WithResult = struct { problem: *const Problem, result: Result };
+pub const WithResult = struct {
+  problem: *const Problem,
+  result: Result,
+
+  pub fn deinit(self: WithResult, allocator: std.mem.Allocator) void {
+    self.result.deinit(allocator);
+  }
+};
 
 fn fetchInput(
   self: Problem,
@@ -160,7 +202,7 @@ fn getInput(
 
 fn submitAnswer(
   self: Problem,
-  answer: usize,
+  answer: Answer,
   secrets: *const std.StringHashMap([]const u8),
   stdout: *std.Io.Writer,
   io: std.Io,
@@ -168,7 +210,7 @@ fn submitAnswer(
 ) !?Status {
   if (self.client == null or self.client.?.vtable.submitAnswer == null) return null;
 
-  try stdout.print("\x1b[34m[\x1b[5m*\x1b[25m] Submitting \x1b[1m{d}\x1b[22m for \x1b[1m{s}\x1b[22m...\x1b[0m\r", .{ answer, self.name });
+  try stdout.print("\x1b[34m[\x1b[5m*\x1b[25m] Submitting \x1b[1m{f}\x1b[22m for \x1b[1m{s}\x1b[22m...\x1b[0m\r", .{ answer, self.name });
   try stdout.flush();
 
   return try self.client.?.vtable.submitAnswer.?(self.client.?.context, answer, secrets, io, allocator);
@@ -183,7 +225,7 @@ pub const RunOptions = struct {
 pub fn run(
   self: Problem,
   options: RunOptions,
-  answers: *std.StringHashMap(usize),
+  answers: *std.StringHashMap(Answer),
   secrets: *const std.StringHashMap([]const u8),
   stdout: *std.Io.Writer,
   io: std.Io,
@@ -196,31 +238,31 @@ pub fn run(
   var trackingAllocator: TrackingAllocator = .{ .backingAllocator = allocator };
 
   const startTime: std.Io.Timestamp = .now(io, .boot);
-  const result = if (input) |i| self.func(i, trackingAllocator.allocator()) else error.MissingInput;
+  const answer = if (input) |i| self.func(i, trackingAllocator.allocator()) else error.MissingInput;
   const duration = startTime.durationTo(.now(io, .boot));
 
   const expected = if (answers.get(self.id)) |e| e else self.expected;
 
   var status: Status =
-    if (result) |value|
+    if (answer) |value|
       (if (expected) |e|
-        (if (value == e) .Correct else .Incorrect)
+        (if (value.equal(e)) .Correct else .Incorrect)
         else .Unknown)
     else |_| .Incorrect;
 
   if (status == .Unknown and options.submitAnswer)
-    if (try self.submitAnswer(result catch unreachable, secrets, stdout, io, allocator)) |newStatus| {
+    if (try self.submitAnswer(answer catch unreachable, secrets, stdout, io, allocator)) |newStatus| {
       status = newStatus;
-      if (newStatus == .Correct) try answers.put(self.id, result catch unreachable);
+      if (newStatus == .Correct) try answers.put(self.id, answer catch unreachable);
     };
 
-  try stdout.print("\x1b[1m{s}\x1b[0m: \x1b[33m{?d}\x1b[0m \x1b[2m(", .{ self.name, result catch null });
+  try stdout.print("\x1b[1m{s}\x1b[0m: \x1b[33m{?f}\x1b[0m \x1b[2m(", .{ self.name, answer catch null });
 
   switch (status) {
     .Correct => try stdout.writeAll("\x1b[32mCorrect\x1b[39m"),
     .Incorrect => {
-      if (result) |_| {
-        if (expected) |e| try stdout.print("\x1b[31mIncorrect: expected {d}\x1b[39m", .{ e })
+      if (answer) |_| {
+        if (expected) |e| try stdout.print("\x1b[31mIncorrect: expected {f}\x1b[39m", .{ e })
         else try stdout.writeAll("\x1b[31mIncorrect\x1b[39m");
       } else |err| try stdout.print("\x1b[31mError: {t}\x1b[39m", .{ err });
     },
@@ -238,7 +280,7 @@ pub fn run(
   try stdout.flush();
 
   return .{
-    .result = result,
+    .answer = answer,
     .expected = expected,
     .duration = duration,
     .peakMemory = trackingAllocator.peak,

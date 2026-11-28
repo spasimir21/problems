@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -98,7 +99,7 @@ fn kuhn(i: usize, spells: []const Spell, edges: utils.Matrix(Edge), used: []bool
   return false;
 }
 
-fn solve(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn solve(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -149,15 +150,15 @@ fn solve(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     if (kuhn(i, spells.items, edges, used, matched)) count += 1;
   }
 
-  return count;
+  return .{ .usize = count };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 12,
   .parts = &.{
-    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 7 } },
-    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 23 } },
-    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 29 } }
+    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 7 } } },
+    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 23 } } },
+    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[2], .expected = .{ .usize = 29 } } }
   }
 });

@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -127,7 +128,7 @@ fn simulate(rootCloud: usize, rootStrikeEnergy: u8, explosionThreshold: ?usize, 
   return total;
 }
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -138,10 +139,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     if (clouds[i].connections.len > clouds[rootCloud].connections.len) rootCloud = i;
   }
 
-  return simulate(rootCloud, 5, null, clouds, allocator);
+  return .{ .usize = try simulate(rootCloud, 5, null, clouds, allocator) };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -152,10 +153,10 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     if (clouds[i].connections.len > clouds[rootCloud].connections.len) rootCloud = i;
   }
 
-  return simulate(rootCloud, 10, null, clouds, allocator);
+  return .{ .usize = try simulate(rootCloud, 10, null, clouds, allocator) };
 }
 
-fn part3WithThreshold(rawInput: []const u8, allocator: std.mem.Allocator, threshold: usize) !usize {
+fn part3WithThreshold(rawInput: []const u8, allocator: std.mem.Allocator, threshold: usize) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -167,14 +168,14 @@ fn part3WithThreshold(rawInput: []const u8, allocator: std.mem.Allocator, thresh
     if (energy > maxEnergy) maxEnergy = energy;
   }
 
-  return maxEnergy;
+  return .{ .usize = maxEnergy };
 }
 
-fn part3_test(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3_test(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   return part3WithThreshold(rawInput, allocator, 100);
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   return part3WithThreshold(rawInput, allocator, 1_000_000);
 }
 
@@ -182,8 +183,8 @@ pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 7,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 102 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 1316 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 187, .run = &part3_test } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 102 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 1316 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 187 }, .run = &part3_test } }
   }
 });

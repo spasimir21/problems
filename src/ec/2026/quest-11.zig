@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -108,7 +109,7 @@ fn calculateStrain(distances: utils.Matrix(usize)) usize {
   return strain;
 }
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -117,10 +118,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 
   try minimizeDistances(input.nPortals, 1, input.links, distances);
 
-  return try noLinksStrain(input.nPortals, 1) - calculateStrain(distances);
+  return .{ .usize = try noLinksStrain(input.nPortals, 1) - calculateStrain(distances) };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -142,7 +143,7 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
       if (strain < minStrain) minStrain = strain;
     };
 
-  return try noLinksStrain(input.nPortals, 3) - minStrain;
+  return .{ .usize = try noLinksStrain(input.nPortals, 3) - minStrain };
 }
 
 const CheckStrain = struct {
@@ -163,7 +164,7 @@ const CheckStrain = struct {
   }
 };
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -196,15 +197,15 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     );
   }
 
-  return try noLinksStrain(input.nPortals, 3) - minStrain;
+  return .{ .usize = try noLinksStrain(input.nPortals, 3) - minStrain };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 11,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 60 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 6 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 9634 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 60 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 6 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 9634 } } }
   }
 });

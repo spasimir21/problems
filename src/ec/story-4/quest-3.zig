@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -140,24 +141,24 @@ fn countIsolated(input: Input, allocator: std.mem.Allocator) !utils.EnumMap(Colo
   return isolated;
 }
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   const input: Input = try .init(rawInput);
   const isolated = try countIsolated(input, allocator);
-  return isolated.get(.Green) + isolated.get(.Yellow);
+  return .{ .usize = isolated.get(.Green) + isolated.get(.Yellow) };
 }
 
-fn part2and3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2and3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   const input: Input = try .init(rawInput);
   const isolated = try countIsolated(input, allocator);
-  return @max(isolated.get(.Green), isolated.get(.Yellow));
+  return .{ .usize = @max(isolated.get(.Green), isolated.get(.Yellow)) };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .story = 4 },
   .quest = 3,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 27 } },
-    .{ .run = &part2and3, .@"test" = .{ .input = TEST_INPUT, .expected = 15 } },
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 27 } } },
+    .{ .run = &part2and3, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 15 } } },
     .{ .run = &part2and3 }
   }
 });

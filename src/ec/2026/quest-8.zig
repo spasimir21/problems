@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -124,20 +125,20 @@ const DIRECTIONS = [_]Point {
   .{ .x = 1, .y = 0 }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
-  return countVisibleFromDirection(DIRECTIONS[0], input.grid);
+  return .{ .usize = countVisibleFromDirection(DIRECTIONS[0], input.grid) };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
   var total: usize = 0;
   for (DIRECTIONS) |direction| total += countVisibleFromDirection(direction, input.grid);
-  return total;
+  return .{ .usize = total };
 }
 
 fn beamFromPoint(start: Point, _direction: Point, grid: []const []i8, grown: *usize) usize {
@@ -194,7 +195,7 @@ fn beamFromDirection(direction: Point, grid: []const []i8, grown: *usize) usize 
   return visible;
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -204,15 +205,15 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   while (grown < 100_000) : (round += 1)
     total += beamFromDirection(DIRECTIONS[round % DIRECTIONS.len], input.grid, &grown);
 
-  return total;
+  return .{ .usize = total };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 8,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 32 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 187 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 899889 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 32 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 187 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 899889 } } }
   }
 });

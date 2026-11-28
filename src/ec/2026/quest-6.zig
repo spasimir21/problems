@@ -1,5 +1,9 @@
-const EC = @import("common").EC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const EC = common.EC;
 
 const TEST_INPUTS = .{
   \\BRDS:FLWR,SLTT,YSTS
@@ -52,14 +56,14 @@ fn getIngredientsOf(name: []const u8, input: *const Input, seen: *std.StringHash
   while (ingredients.next()) |ingredient| try getIngredientsOf(ingredient, input, seen);
 }
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   const input: Input = .init(rawInput);
 
   var seen: std.StringHashMap(void) = .init(allocator);
   defer seen.deinit();
 
   try getIngredientsOf("NULL", &input, &seen);
-  return seen.count() -| 1;
+  return .{ .usize = seen.count() -| 1 };
 }
 
 fn usesNull(name: []const u8, input: *const Input, seen: *std.StringHashMap(void), cache: *std.StringHashMap(bool)) !bool {
@@ -79,7 +83,7 @@ fn usesNull(name: []const u8, input: *const Input, seen: *std.StringHashMap(void
   return false;
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput);
 
   var cache: std.StringHashMap(bool) = .init(allocator);
@@ -99,7 +103,7 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     if (doesUseNull) total += 1;
   }
 
-  return total;
+  return .{ .usize = total };
 }
 
 const Nulls = [3]bool;
@@ -133,7 +137,7 @@ fn usesNulls(name: []const u8, input: *const Input, seen: *std.StringHashMap(voi
   return nulls;
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput);
 
   var cache: std.StringHashMap(Nulls) = .init(allocator);
@@ -153,15 +157,15 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     if (std.mem.countScalar(bool, &nulls, true) >= 2) total += 1;
   }
 
-  return total;
+  return .{ .usize = total };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 6,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 7 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 6 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 3 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 7 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 6 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 3 } } }
   }
 });

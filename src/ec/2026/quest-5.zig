@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -176,7 +177,7 @@ fn growLand(grid: []const []Cell) void {
   evolveLand(grid, unchartedToWater, null);
 }
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -184,7 +185,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 
   // display(input.grid);
 
-  return countAll(input.grid).land;
+  return .{ .usize = countAll(input.grid).land };
 }
 
 fn shouldBecomeSand(grid: []const []const Cell, x: usize, y: usize) ?Cell {
@@ -194,7 +195,7 @@ fn shouldBecomeSand(grid: []const []const Cell, x: usize, y: usize) ?Cell {
   return if ((neighbours.water + neighbours.void) >= 1 or neighbours.sand >= 5) .Sand else null;
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -203,7 +204,7 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 
   // display(input.grid);
 
-  return countAll(input.grid).sand;
+  return .{ .usize = countAll(input.grid).sand };
 }
 
 fn shouldBecomeTreeFirstPhase(grid: []const []const Cell, x: usize, y: usize) ?Cell {
@@ -239,7 +240,7 @@ fn shouldBecomeTreeSecondPhase(grid: []const []const Cell, x: usize, y: usize) ?
   return if (neighbours.sand == 0 and neighbours.tree >= 4) .Tree else null;
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -253,15 +254,15 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 
   // display(input.grid);
 
-  return countAll(input.grid).tree;
+  return .{ .usize = countAll(input.grid).tree };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 5,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 137 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 69 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 14 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 137 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 69 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 14 } } }
   }
 });

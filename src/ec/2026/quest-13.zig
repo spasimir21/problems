@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -144,21 +145,21 @@ fn getCalibration(clock: Clock) !usize {
   return hits;
 }
 
-fn solve(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn solve(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
   var hits: usize = 0;
   while (try input.next()) |clock| hits += try getCalibration(clock);
-  return hits;
+  return .{ .usize = hits };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 13,
   .parts = &.{
-    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 9 } },
-    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 21 } },
+    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 9 } } },
+    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 21 } } },
     .{ .run = &solve }
   }
 });

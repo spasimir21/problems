@@ -1,5 +1,9 @@
-const AOC = @import("common").AOC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const AOC = common.AOC;
 
 const TEST_INPUT =
   \\.......S.......
@@ -49,7 +53,7 @@ pub const Input = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput, allocator);
   defer input.deinit();
 
@@ -79,7 +83,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     nextBeams.clearRetainingCapacity();
   }
 
-  return splits;
+  return .{ .usize = splits };
 }
 
 fn putCombineTimelines(beams: *std.AutoHashMap(usize, usize), beam: usize, timelines: usize) !void {
@@ -88,7 +92,7 @@ fn putCombineTimelines(beams: *std.AutoHashMap(usize, usize), beam: usize, timel
   else entry.value_ptr.* = timelines;
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput, allocator);
   defer input.deinit();
 
@@ -121,14 +125,14 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   var timelines: usize = 0;
   var it = beams.valueIterator();
   while (it.next()) |beamTimelines| timelines += beamTimelines.*;
-  return timelines;
+  return .{ .usize = timelines };
 }
 
 pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 7,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 21 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 40 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 21 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 40 } } }
   }
 });

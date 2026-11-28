@@ -20,9 +20,9 @@ pub const Format = enum {
 pub const ProblemExport = struct {
   id: []const u8,
   name: []const u8,
-  expected: ?usize,
+  expected: ?Problem.Answer,
   result: union (enum) {
-    value: usize,
+    answer: Problem.Answer,
     @"error": []const u8
   },
   durationMs: usize,
@@ -59,7 +59,7 @@ fn prepareProblemsForExport(problems: []const Problem.WithResult, allocator: std
       .id = problem.problem.id,
       .name = problem.problem.name,
       .expected = problem.result.expected,
-      .result = if (problem.result.result) |value| .{ .value = value } else |err| .{ .@"error" = @errorName(err) },
+      .result = if (problem.result.answer) |answer| .{ .answer = answer } else |err| .{ .@"error" = @errorName(err) },
       .durationMs = @intCast(problem.result.duration.toMilliseconds()),
       .peakMemory = problem.result.peakMemory,
       .status = problem.result.status
@@ -125,11 +125,11 @@ fn exportCSV(@"export": Export, writer: *std.Io.Writer) !void {
   for (@"export".problems) |problem| {
     try writer.print("{f},{f},", .{ csvString(problem.id), csvString(problem.name) });
 
-    if (problem.expected) |expected| try writer.print("{d},", .{ expected })
+    if (problem.expected) |expected| try writer.print("{f},", .{ expected })
     else try writer.writeByte(',');
 
     switch (problem.result) {
-      .value => |value| try writer.print("{d},", .{ value }),
+      .answer => |value| try writer.print("{f},", .{ value }),
       .@"error" => |err| {
         try writer.writeAll("\"error.");
         try writeAsEscapedCSVStringContent(err, writer);

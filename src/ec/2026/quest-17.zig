@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -78,13 +79,13 @@ const Input = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
   const grid = input.grid;
 
-  return utils.dijkstra(struct {
+  return .{ .usize = try utils.dijkstra(struct {
     pub const Context = struct { grid: []const []const u8 };
 
     pub const State = Point;
@@ -100,7 +101,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
             if (point.get(u8, ctx.grid) == '#')
               try dijkstraCtx.enqueue(point, distance + 1);
     }
-  }, .{ .x = 0, .y = 0 }, .{ .grid = grid }, allocator);
+  }, .{ .x = 0, .y = 0 }, .{ .grid = grid }, allocator) };
 }
 
 const HoleTestResult = struct { walls: usize, edge: ?Direction };
@@ -166,28 +167,28 @@ fn countWalls(grid: []const []const u8, allocator: std.mem.Allocator) !Walls {
   return walls;
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
   const walls = try countWalls(input.grid, allocator);
-  return walls.tr + walls.bl;
+  return .{ .usize = walls.tr + walls.bl };
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
   const walls = try countWalls(input.grid, allocator);
-  return @min(walls.tr, walls.bl);
+  return .{ .usize = @min(walls.tr, walls.bl) };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 17,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 21 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 94 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 31 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 21 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 94 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 31 } } }
   }
 });

@@ -1,5 +1,9 @@
-const EC = @import("common").EC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const EC = common.EC;
 
 const TEST_INPUT = "3,11,12,16,24,25";
 
@@ -16,7 +20,7 @@ const Input = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -28,10 +32,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     cones += (sqrt + 1) * (sqrt + 1) - count;
   }
 
-  return cones;
+  return .{ .usize = cones };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -47,10 +51,10 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     cones += 4 - count % 4;
   }
 
-  return cones;
+  return .{ .usize = cones };
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -68,15 +72,15 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     cones += side * side - 1 - count;
   }
 
-  return cones;
+  return .{ .usize = cones };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 1,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 11 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 9 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 61 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 11 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 9 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 61 } } }
   }
 });

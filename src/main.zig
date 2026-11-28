@@ -240,7 +240,10 @@ fn runnerMain(rawArgs: std.process.Args, allocator: std.mem.Allocator, io: std.I
   var peakMemory: usize = 0;
 
   var problemsWithResults: std.ArrayList(Problem.WithResult) = .empty;
-  defer problemsWithResults.deinit(allocator);
+  defer {
+    for (problemsWithResults.items) |problem| problem.deinit(allocator);
+    problemsWithResults.deinit(allocator);
+  }
 
   defer if (!args.pure) {
     if (args.@"export") |filename| doExport(filename, problemsWithResults.items, io, allocator) catch {};

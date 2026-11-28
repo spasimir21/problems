@@ -4,7 +4,7 @@ const std = @import("std");
 const Problem = common.Problem;
 const utils = common.utils;
 
-pub const Answers = std.StringHashMap(usize);
+pub const Answers = std.StringHashMap(Problem.Answer);
 
 pub fn importAnswers(source: []const u8, answers: *Answers, allocator: std.mem.Allocator, arena: std.mem.Allocator) !void {
   var path: std.ArrayList([]const u8) = .empty;
@@ -50,8 +50,12 @@ pub fn importAnswers(source: []const u8, answers: *Answers, allocator: std.mem.A
 
       @memcpy(id[idLength..], name);
 
-      if (std.fmt.parseUnsigned(usize, value, 10)) |answer| try answers.put(id, answer)
-      else |_| {}
+      if (!std.mem.eql(u8, value, "null"))
+        try answers.put(
+          id,
+          if (std.fmt.parseUnsigned(usize, value, 10)) |n| .{ .usize = n }
+          else |_| .{ .borrowedString = try arena.dupe(u8, value) }
+        );
     } else try path.append(allocator, name);
   }
 }
@@ -69,13 +73,13 @@ fn exportAnswer(
   const answer = answers.get(id);
 
   for (0..indent) |_| try writer.writeAll("  ");
-  try writer.print("{s}: {?d}", .{ name, answer });
+  try writer.print("{s}: {?f}", .{ name, answer });
 
   if (answer == null)
     for (results) |result| {
       if (!std.mem.eql(u8, result.problem.id, id) or result.result.status != .Unknown) continue;
       
-      if (result.result.result) |value| try writer.print(" # {d}", .{ value })
+      if (result.result.answer) |a| try writer.print(" # {f}", .{ a })
       else |_| {}
 
       break;

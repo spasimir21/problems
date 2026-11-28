@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const AOC = common.AOC;
 
@@ -77,7 +78,7 @@ const BoxPair = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator, topNConnections: usize) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator, topNConnections: usize) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -106,10 +107,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator, topNConnections: us
 
   var result: usize = 1;
   for (0..3) |i| result *= sizes[i];
-  return result;
+  return .{ .usize = result };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -134,14 +135,14 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     if (dus.join(pair.aIndex, pair.bIndex)) lastPair = pair;
   }
 
-  return @as(usize, @intFromFloat(input.boxes[lastPair.aIndex].x * input.boxes[lastPair.bIndex].x));
+  return .{ .usize = @as(usize, @intFromFloat(input.boxes[lastPair.aIndex].x * input.boxes[lastPair.bIndex].x)) };
 }
 
-fn part1Test(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1Test(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   return part1(rawInput, allocator, 10);
 }
 
-fn part1Run(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1Run(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   return part1(rawInput, allocator, 1000);
 }
 
@@ -149,7 +150,7 @@ pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 8,
   .parts = &.{
-    .{ .run = &part1Run, .@"test" = .{ .input = TEST_INPUT, .expected = 40, .run = &part1Test } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 25272 } }
+    .{ .run = &part1Run, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 40 }, .run = &part1Test } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 25272 } } }
   }
 });

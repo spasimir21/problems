@@ -1,5 +1,9 @@
-const AOC = @import("common").AOC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const AOC = common.AOC;
 
 const TEST_INPUTS = .{
   \\aaa: you hhh
@@ -104,17 +108,17 @@ fn getPathsFromTo(from: usize, to: usize, graph: Graph, cache: *std.AutoHashMap(
 }
 
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
   var cache: std.AutoHashMap(usize, usize) = .init(allocator);
   defer cache.deinit();
 
-  return getPathsFromTo(input.you.?, input.out.?, input.graph, &cache);
+  return .{ .usize = try getPathsFromTo(input.you.?, input.out.?, input.graph, &cache) };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -140,15 +144,18 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   const dac_fft = try getPathsFromTo(input.dac.?, input.fft.?, input.graph, &cache);
 
   return
-    svr_fft * fft_dac * dac_out +
-    svr_dac * dac_fft * fft_out;
+    .{
+      .usize =
+        svr_fft * fft_dac * dac_out +
+        svr_dac * dac_fft * fft_out
+    };
 }
 
 pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 11,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 5 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 2 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 5 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 2 } } }
   }
 });

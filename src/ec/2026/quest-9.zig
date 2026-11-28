@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -31,7 +32,7 @@ const Input = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput);
 
   var total: usize = 0;
@@ -69,10 +70,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     total += seconds;
   }
 
-  return total;
+  return .{ .usize = total };
 }
 
-fn part2_and_3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2_and_3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput);
 
   var countBySplitSeconds: std.AutoHashMap(usize, usize) = .init(allocator);
@@ -116,15 +117,15 @@ fn part2_and_3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     }
   }
 
-  return total;
+  return .{ .usize = total };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 9,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 27 } },
-    .{ .run = &part2_and_3, .@"test" = .{ .input = TEST_INPUT, .expected = 42 } },
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 27 } } },
+    .{ .run = &part2_and_3, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 42 } } },
     .{ .run = &part2_and_3 }
   }
 });

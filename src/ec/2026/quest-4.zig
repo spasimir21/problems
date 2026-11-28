@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -91,7 +92,7 @@ const Input = struct {
 
 const MAX_ID = 256;
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -109,7 +110,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   var total: usize = 0;
   for (0..nPeople) |i| total += (i + 1) * times[i];
 
-  return total;
+  return .{ .usize = total };
 }
 
 const Person = struct {
@@ -123,7 +124,7 @@ const Person = struct {
   }
 };
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -145,7 +146,7 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   var total: usize = 0;
   for (0..nPeople) |i| total += (i + 1) * people[i].time;
 
-  return total;
+  return .{ .usize = total };
 }
 
 fn updateScores(input: *Input, scores: []usize, quest: usize, part: usize) !usize {
@@ -187,7 +188,7 @@ fn updateScores(input: *Input, scores: []usize, quest: usize, part: usize) !usiz
   return nPlayed;
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -210,15 +211,15 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     total += (place + 1) * scores[i];
   }
 
-  return total;
+  return .{ .usize = total };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 4,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 27598 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 6470 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 3004 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 27598 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 6470 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = .{ .usize = 3004 } } }
   }
 });

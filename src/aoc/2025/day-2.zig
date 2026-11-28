@@ -1,5 +1,9 @@
-const AOC = @import("common").AOC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const AOC = common.AOC;
 
 const TEST_INPUT =
   "11-22,95-115,998-1012,1188511880-1188511890,222220-222224,1698522-1698528,446443-446449,38593856-38593862,565653-565659,824824821-824824827,2121212118-2121212124";
@@ -55,7 +59,7 @@ fn isInvalidID(id: usize, maxRepeatCount: ?usize) bool {
   return false;
 }
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -68,10 +72,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     }
   }
 
-  return result;
+  return .{ .usize = result };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -84,14 +88,14 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     }
   }
 
-  return result;
+  return .{ .usize = result };
 }
 
 pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 2,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 1227775554 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 4174379265 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 1227775554 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 4174379265 } } }
   }
 });

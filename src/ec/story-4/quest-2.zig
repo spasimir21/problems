@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -61,7 +62,7 @@ const Input = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -76,10 +77,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     try illuminated.put(position, {});
   }
 
-  return illuminated.count();
+  return .{ .usize = illuminated.count() };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -108,10 +109,10 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   it = illuminated.keyIterator();
   while (it.next()) |point| _ = firefly.remove(point.*);
 
-  return firefly.count();
+  return .{ .usize = firefly.count() };
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -156,15 +157,15 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   it = illuminated.keyIterator();
   while (it.next()) |point| _ = firefly.remove(point.*);
 
-  return firefly.count();
+  return .{ .usize = firefly.count() };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .story = 4 },
   .quest = 2,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 8 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 25 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = 42 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 8 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 25 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 42 } } }
   }
 });

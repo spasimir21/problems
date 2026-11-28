@@ -1,5 +1,9 @@
-const EC = @import("common").EC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const EC = common.EC;
 
 const TEST_INPUTS = .{
   \\ISO-3210 7654
@@ -76,7 +80,7 @@ fn convertISO(iso: ISO) !?usize {
   return value;
 }
 
-fn calculateTotal(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn calculateTotal(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -86,15 +90,15 @@ fn calculateTotal(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     if (try convertISO(iso)) |value| total += value;
   }
 
-  return total;
+  return .{ .usize = total };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 3,
   .parts = &.{
-    .{ .run = &calculateTotal, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 1478 } },
-    .{ .run = &calculateTotal, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 1161463 } },
-    .{ .run = &calculateTotal, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 50987 } }
+    .{ .run = &calculateTotal, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 1478 } } },
+    .{ .run = &calculateTotal, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 1161463 } } },
+    .{ .run = &calculateTotal, .@"test" = .{ .input = TEST_INPUTS[2], .expected = .{ .usize = 50987 } } }
   }
 });

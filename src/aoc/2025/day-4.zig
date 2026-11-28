@@ -1,5 +1,9 @@
-const AOC = @import("common").AOC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const AOC = common.AOC;
 
 const TEST_INPUT =
   \\..@@.@@@@.
@@ -69,7 +73,7 @@ fn display(grid: []const []const bool) void {
   }
 }
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -81,10 +85,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
         accessible += 1;
       };
 
-  return accessible;
+  return .{ .usize = accessible };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -107,14 +111,14 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     for (toBeRemoved.items) |roll| input.grid[roll.y][roll.x] = false;
   }
 
-  return removed;
+  return .{ .usize = removed };
 }
 
 pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 4,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 13 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 43 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 13 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 43 } } }
   }
 });

@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -148,7 +149,7 @@ fn countCrystals(width: usize, height: usize, context: anytype, comptime getColo
   return counts.values[0] * counts.values[1] * counts.values[2];
 }
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput, allocator);
   defer input.deinit();
 
@@ -157,16 +158,20 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     (try input.nextLayer()).?
   };
 
-  return countCrystals(
-    layers[0].width,
-    layers[0].height,
-    layers,
-    struct {
-      pub fn mix(l: [2]Layer, x: usize, y: usize) Color {
-        return .mix(l[0].get(x, y), l[1].get(x, y));
-      }
-    }.mix
-  );
+  return
+    .{
+      .usize =
+        countCrystals(
+          layers[0].width,
+          layers[0].height,
+          layers,
+          struct {
+            pub fn mix(l: [2]Layer, x: usize, y: usize) Color {
+              return .mix(l[0].get(x, y), l[1].get(x, y));
+            }
+          }.mix
+        )
+    };
 }
 
 const Part2Context = struct {
@@ -195,7 +200,7 @@ const Part2Context = struct {
   }
 };
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput, allocator);
   defer input.deinit();
 
@@ -211,10 +216,10 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     allocator
   );
 
-  return crystals;
+  return .{ .usize = crystals };
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput, allocator);
   defer input.deinit();
 
@@ -230,17 +235,20 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   const target = colors / 3;
 
   return
-    target *
-    (target + @as(usize, if (colors % 3 >= 1) 1 else 0)) *
-    (target + @as(usize, if (colors % 3 == 2) 1 else 0));
+    .{
+      .usize =
+        target *
+          (target + @as(usize, if (colors % 3 >= 1) 1 else 0)) *
+          (target + @as(usize, if (colors % 3 == 2) 1 else 0))
+    };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 19,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 144 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 180 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 8000 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 144 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 180 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = .{ .usize = 8000 } } }
   }
 });

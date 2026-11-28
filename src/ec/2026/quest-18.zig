@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -57,7 +58,7 @@ const Input = struct {
   }
 };
 
-fn solve(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn solve(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -86,15 +87,15 @@ fn solve(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   }
 
   material += spikes[spikes.len - 1].height * spikes[spikes.len - 1].width;
-  return material;
+  return .{ .usize = material };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 18,
   .parts = &.{
-    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 96 } },
-    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 205 } },
+    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 96 } } },
+    .{ .run = &solve, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 205 } } },
     .{ .run = &solve }
   }
 });

@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -59,7 +60,7 @@ const Input = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -75,7 +76,7 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
       if (y > 0 and grid[y][x] != grid[y - 1][x]) bindings += 1;
     };
 
-  return bindings;
+  return .{ .usize = bindings };
 }
 
 const Seam = struct {
@@ -175,7 +176,7 @@ fn getMinimalBindings(pieces: []const u8, seams: []const Seam, dus: utils.Disjoi
   return bindings;
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -188,10 +189,10 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   const dus: utils.DisjointUnionSet = try .init(pieces.len, allocator);
   defer dus.deinit();
 
-  return getMinimalBindings(pieces, seams, dus);
+  return .{ .usize = getMinimalBindings(pieces, seams, dus) };
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -222,15 +223,15 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     }
   }
 
-  return minBindings;
+  return .{ .usize = minBindings };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 14,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 67 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 63 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 21 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 67 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 63 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = .{ .usize = 21 } } }
   }
 });

@@ -1,5 +1,9 @@
-const AOC = @import("common").AOC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const AOC = common.AOC;
 
 const TEST_INPUT =
   \\7,1
@@ -169,7 +173,7 @@ const Polygon = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -180,10 +184,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
       if (area > maxArea) maxArea = area;
     };
 
-  return maxArea;
+  return .{ .usize = maxArea };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -200,14 +204,14 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
       if (area > maxArea) maxArea = area;
     };
 
-  return maxArea;
+  return .{ .usize = maxArea };
 }
 
 pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 9,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 50 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 24 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 50 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 24 } } }
   }
 });

@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -85,27 +86,27 @@ fn solve(line: []const u8, repetitions: usize, allocator: std.mem.Allocator) !Re
   return result;
 }
 
-fn part1(line: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(line: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   const result = try solve(line, 1, allocator);
-  return result.nFlips;
+  return .{ .usize = result.nFlips };
 }
 
-fn part2(line: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(line: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   const result = try solve(line, 10, allocator);
-  return result.totalFlipsLength;
+  return .{ .usize = result.totalFlipsLength };
 }
 
-fn part3(line: []const u8, allocator: std.mem.Allocator) !usize {
+fn part3(line: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   const result = try solve(line, 100, allocator);
-  return result.totalFlipsLength;
+  return .{ .usize = result.totalFlipsLength };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 16,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 26 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 1053 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 135154 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 26 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 1053 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = .{ .usize = 135154 } } }
   }
 });

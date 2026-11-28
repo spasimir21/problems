@@ -3,7 +3,7 @@ const std = @import("std");
 
 pub const TestOptions = struct {
   run: ?Problem.Func = null,
-  expected: usize,
+  expected: Problem.Answer,
   input: []const u8
 };
 
@@ -144,7 +144,7 @@ const SubmitResult = struct { correct: bool };
 
 fn submitAnswer(
   opaqueContext: *const anyopaque,
-  answer: usize,
+  answer: Problem.Answer,
   secrets: *const std.StringHashMap([]const u8),
   io: std.Io,
   allocator: std.mem.Allocator
@@ -160,7 +160,7 @@ fn submitAnswer(
   const cookie = try std.fmt.allocPrint(allocator, "everybody-codes={s}", .{ secrets.get("EC_SESSION") orelse return error.MissingSecret });
   defer allocator.free(cookie);
 
-  const payload = try std.fmt.allocPrint(allocator, "{{ \"answer\": \"{d}\" }}", .{ answer });
+  const payload = try std.fmt.allocPrint(allocator, "{{ \"answer\": \"{f}\" }}", .{ answer });
   defer allocator.free(payload);
 
   var response: std.Io.Writer.Allocating = .init(allocator);
@@ -205,7 +205,7 @@ fn submitAnswer(
         else => unreachable
       } orelse return .Unknown;
 
-      return if (try std.fmt.parseUnsigned(usize, correctAnswer, 10) == answer) .Correct else .Incorrect;
+      return if (answer.equal(.{ .borrowedString = correctAnswer })) .Correct else .Incorrect;
     },
     .too_many_requests => return error.RateLimit,
     else => return error.FailedRequest

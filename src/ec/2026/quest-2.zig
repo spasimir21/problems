@@ -2,6 +2,7 @@ const common = @import("common");
 const std = @import("std");
 
 const Problem = common.Problem;
+const utils = common.utils;
 const EC = common.EC;
 
 const TEST_INPUTS = .{
@@ -86,22 +87,22 @@ fn calculateChecksum(orders: []const Order) usize {
   return checksum;
 }
 
-fn calculateTotalChecksum(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn calculateTotalChecksum(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput, allocator);
   defer input.deinit();
 
   var totalChecksum: usize = 0;
   while (try input.next()) |orders| totalChecksum += calculateChecksum(orders);
 
-  return totalChecksum;
+  return .{ .usize = totalChecksum };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 2,
   .parts = &.{
-    .{ .run = &calculateTotalChecksum, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 122157 } },
-    .{ .run = &calculateTotalChecksum, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 122157 } },
-    .{ .run = &calculateTotalChecksum, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 122157 } }
+    .{ .run = &calculateTotalChecksum, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 122157 } } },
+    .{ .run = &calculateTotalChecksum, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 122157 } } },
+    .{ .run = &calculateTotalChecksum, .@"test" = .{ .input = TEST_INPUTS[2], .expected = .{ .usize = 122157 } } }
   }
 });

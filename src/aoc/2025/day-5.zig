@@ -1,5 +1,9 @@
-const AOC = @import("common").AOC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const AOC = common.AOC;
 
 const TEST_INPUT =
   \\3-5
@@ -104,7 +108,7 @@ fn buildOptimizedRanges(ranges: []const Range, allocator: std.mem.Allocator) ![]
   return try optimizedRanges.toOwnedSlice(allocator);
 }
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -120,10 +124,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
       break;
     };
 
-  return fresh;
+  return .{ .usize = fresh };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
 
@@ -132,14 +136,14 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
 
   var fresh: usize = 0;
   for (optimizedRanges) |range| fresh += range.max - range.min + 1;
-  return fresh;
+  return .{ .usize = fresh };
 }
 
 pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 5,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 3 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 14 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 3 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 14 } } }
   }
 });

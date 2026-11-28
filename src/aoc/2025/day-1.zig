@@ -1,5 +1,9 @@
-const AOC = @import("common").AOC;
+const common = @import("common");
 const std = @import("std");
+
+const Problem = common.Problem;
+const utils = common.utils;
+const AOC = common.AOC;
 
 const TEST_INPUT =
   \\L68
@@ -43,7 +47,7 @@ pub const Input = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -65,10 +69,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     if (dial == 0) password += 1;
   }
 
-  return password;
+  return .{ .usize = password };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -94,14 +98,14 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     }
   }
 
-  return password;
+  return .{ .usize = password };
 }
 
 pub const problems = AOC.problemsForDay(.{
   .year = 2025,
   .day = 1,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = 3 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = 6 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 3 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUT, .expected = .{ .usize = 6 } } }
   }
 });

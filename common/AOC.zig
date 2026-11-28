@@ -3,7 +3,7 @@ const std = @import("std");
 
 pub const TestOptions = struct {
   run: ?Problem.Func = null,
-  expected: usize,
+  expected: Problem.Answer,
   input: []const u8
 };
 

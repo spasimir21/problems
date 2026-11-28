@@ -1,6 +1,7 @@
 const common = @import("common");
 const std = @import("std");
 
+const Problem = common.Problem;
 const utils = common.utils;
 const EC = common.EC;
 
@@ -184,7 +185,7 @@ const Input = struct {
   }
 };
 
-fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
+fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   _ = allocator;
 
   var input: Input = .init(rawInput);
@@ -194,12 +195,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
     if (equation.isCorrect()) segments += equation.segments();
   }
 
-  return segments;
+  return .{ .usize = segments };
 }
 
-fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
-  _ = allocator;
-
+fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput);
 
   var segments: usize = 0;
@@ -210,7 +209,7 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   var encoded: [10]u8 = undefined;
   const encodedLength = encodeBase11Number(segments, &encoded);
 
-  return std.fmt.parseUnsigned(usize, encoded[0..encodedLength], 10);
+  return .{ .ownedString = try allocator.dupe(u8, encoded[0..encodedLength]) };
 }
 
 const EquationPart = union (enum) {
@@ -347,9 +346,7 @@ fn canEquationBeCorrect(equation: Equation) bool {
   return false;
 }
 
-fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
-  _ = allocator;
-
+fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = .init(rawInput);
 
   var segments: usize = 0;
@@ -360,15 +357,15 @@ fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   var encoded: [10]u8 = undefined;
   const encodedLength = encodeBase11Number(segments, &encoded);
 
-  return std.fmt.parseUnsigned(usize, encoded[0..encodedLength], 10);
+  return .{ .ownedString = try allocator.dupe(u8, encoded[0..encodedLength]) };
 }
 
 pub const problems = EC.problemsForQuest(.{
   .event = .{ .year = 2026 },
   .quest = 20,
   .parts = &.{
-    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = 75 } },
-    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = 101 } },
-    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = 693 } }
+    .{ .run = &part1, .@"test" = .{ .input = TEST_INPUTS[0], .expected = .{ .usize = 75 } } },
+    .{ .run = &part2, .@"test" = .{ .input = TEST_INPUTS[1], .expected = .{ .usize = 101 } } },
+    .{ .run = &part3, .@"test" = .{ .input = TEST_INPUTS[2], .expected = .{ .usize = 693 } } }
   }
 });

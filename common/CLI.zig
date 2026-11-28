@@ -119,7 +119,7 @@ pub fn ArgumentParser(comptime name: []const u8, comptime positionalParamsHelp: 
             else @field(arguments, param.name) = null;
 
             const prefix = "--" ++ param.name ++ "=";
-            const shortPrefix = if (param.shortName) |short| "-" ++ short ++ "=" else null;
+            const shortPrefix = if (param.shortName) |short| "-" ++ short ++ "=" else "";
 
             for (argsSlice) |arg| {
               if (std.mem.startsWith(u8, arg, prefix)) {
@@ -127,9 +127,9 @@ pub fn ArgumentParser(comptime name: []const u8, comptime positionalParamsHelp: 
                 break;
               }
 
-              if (shortPrefix) |short|
-                if (std.mem.startsWith(u8, arg, short)) {
-                  @field(arguments, param.name) = arg[short.len..];
+              if (shortPrefix.len > 0)
+                if (std.mem.startsWith(u8, arg, shortPrefix)) {
+                  @field(arguments, param.name) = arg[shortPrefix.len..];
                   break;
                 };
             }

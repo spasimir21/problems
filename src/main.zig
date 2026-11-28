@@ -2,9 +2,11 @@ const config = @import("config");
 const common = @import("common");
 const std = @import("std");
 
+const @"export" = @import("./export.zig");
 const errors = @import("./errors.zig");
 
 const Problem = common.Problem;
+const utils = common.utils;
 
 const problems = @import("./problems.zig").problems;
 
@@ -38,6 +40,12 @@ const CLI = common.CLI.ArgumentParser("problems", "[...tags] [...!tags]", &.{
     .kind = .Value,
     .description = "The root directory of all problem inputs.",
     .default = config.inputsRoot
+  },
+  .{
+    .name = "export",
+    .kind = .Value,
+    .shortName = "e",
+    .description = "JSON, CSV, or ZON file in which to export the results and summary."
   }
 });
 
@@ -177,6 +185,22 @@ fn fetchInputs(
   try stdout.flush();
 }
 
+fn doExport(
+  filename: []const u8,
+  problemsWithResults: []const Problem.WithResult,
+  io: std.Io,
+  allocator: std.mem.Allocator
+) !void {
+  const file = try std.Io.Dir.cwd().createFile(io, filename, .{});
+  defer file.close(io);
+
+  var buffer: [16 * 1024]u8 = undefined;
+  var writer = file.writer(io, &buffer);
+
+  try @"export".doExport(problemsWithResults, &writer.interface, .inferFromFilename(filename), allocator);
+  try writer.interface.flush();
+}
+
 fn appMain(init: std.process.Init) !void {
   const stdoutFile: std.Io.File = .stdout();
   defer stdoutFile.close(init.io);
@@ -214,41 +238,45 @@ fn appMain(init: std.process.Init) !void {
     try fetchInputs(args.@"inputs-root", filter, &secrets, init.io, init.gpa, &stdout.interface);
   }
 
+  var statusCount: utils.EnumMap(Problem.Status, usize) = .init(0);
   var totalDuration: std.Io.Duration = .zero;
-  var correct: usize = 0;
-  var incorrect: usize = 0;
-  var unknown: usize = 0;
+  var peakMemory: usize = 0;
 
-  for (problems) |problem| {
+  var problemsWithResults: std.ArrayList(Problem.WithResult) = .empty;
+  defer problemsWithResults.deinit(init.gpa);
+
+  for (&problems) |*problem| {
     if (!problem.testFilter(filter)) continue;
 
     const result = try problem.run(args.@"inputs-root", &stdout.interface, init.io, init.gpa);
+    try problemsWithResults.append(init.gpa, .{ .problem = problem, .result = result });
 
     totalDuration.nanoseconds += result.duration.nanoseconds;
-    switch (result.status) {
-      .Correct => correct += 1,
-      .Incorrect => incorrect += 1,
-      .Unknown => unknown += 1
-    }
+    statusCount.at(result.status).* += 1;
+
+    peakMemory = @max(peakMemory, result.peakMemory);
   }
 
-  const total = correct + incorrect + unknown;
+  const total = statusCount.get(.Correct) + statusCount.get(.Incorrect) + statusCount.get(.Unknown);
 
   try stdout.interface.print(
-    "\x1b[3m{s}\x1b[0m \x1b[1m{d}/{d}\x1b[0m problems ran: \x1b[{s}32m{d} correct\x1b[0m, \x1b[{s}31m{d} incorrect\x1b[0m, \x1b[{s}33m{d} unknown\x1b[0m, \x1b[2min {d} ms\x1b[0m\n",
+    "\x1b[3m{s}\x1b[0m \x1b[1m{d}/{d}\x1b[0m problems ran: \x1b[{s}32m{d} correct\x1b[0m, \x1b[{s}31m{d} incorrect\x1b[0m, \x1b[{s}33m{d} unknown\x1b[0m, \x1b[2min {d} ms, {d:.2}mb peak\x1b[0m\n",
     .{
       if (total == problems.len) "All" else "Only",
       total,
       problems.len,
-      if (correct == 0) "2;" else "",
-      correct,
-      if (incorrect == 0) "2;" else "",
-      incorrect,
-      if (unknown == 0) "2;" else "",
-      unknown,
-      totalDuration.toMilliseconds()
+      if (statusCount.get(.Correct) == 0) "2;" else "",
+      statusCount.get(.Correct),
+      if (statusCount.get(.Incorrect) == 0) "2;" else "",
+      statusCount.get(.Incorrect),
+      if (statusCount.get(.Unknown) == 0) "2;" else "",
+      statusCount.get(.Unknown),
+      totalDuration.toMilliseconds(),
+      utils.asF64(peakMemory) / 1_000_000
     }
   );
+
+  if (args.@"export") |filename| try doExport(filename, problemsWithResults.items, init.io, init.gpa);
 }
 
 pub fn main(init: std.process.Init) !void {

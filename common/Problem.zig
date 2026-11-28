@@ -1,5 +1,8 @@
 const std = @import("std");
 
+const TrackingAllocator = @import("./TrackingAllocator.zig");
+const utils = @import("./utils.zig");
+
 const Problem = @This();
 
 pub const Input = union (enum) {
@@ -101,8 +104,11 @@ pub const Status = enum { Correct, Incorrect, Unknown };
 pub const Result = struct {
   result: anyerror!usize,
   duration: std.Io.Duration,
+  peakMemory: usize,
   status: Status
 };
+
+pub const WithResult = struct { problem: *const Problem, result: Result };
 
 fn getInput(
   input: Input,
@@ -132,8 +138,10 @@ pub fn run(
 
   defer if (self.input == .path and input != null) allocator.free(input.?);
 
+  var trackingAllocator: TrackingAllocator = .{ .backingAllocator = allocator };
+
   const startTime: std.Io.Timestamp = .now(io, .boot);
-  const result = if (input) |i| self.func(i, allocator) else error.MissingInput;
+  const result = if (input) |i| self.func(i, trackingAllocator.allocator()) else error.MissingInput;
   const duration = startTime.durationTo(.now(io, .boot));
 
   const status: Status =
@@ -154,12 +162,20 @@ pub fn run(
     .Unknown => try stdout.writeAll("\x1b[33mUnknown\x1b[39m"),
   }
 
-  try stdout.print(", {d}ms)\x1b[0m\n", .{ duration.toMilliseconds() });
+  try stdout.print(
+    ", {d}ms, {d:.2}mb)\x1b[0m\n",
+    .{
+      duration.toMilliseconds(),
+      utils.asF64(trackingAllocator.peak) / 1_000_000
+    }
+  );
+
   try stdout.flush();
 
   return .{
     .result = result,
     .duration = duration,
+    .peakMemory = trackingAllocator.peak,
     .status = status
   };
 }

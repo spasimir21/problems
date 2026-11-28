@@ -31,9 +31,15 @@ const CLI = common.CLI.ArgumentParser("problems", "[...tags] [...!tags]", &.{
     .description = "Fetches the needed inputs before running the problems."
   },
   .{
+    .name = "submit",
+    .kind = .Flag,
+    .shortName = "s",
+    .description = "Automatically submit the results of problems without a known answer."
+  },
+  .{
     .name = "secrets",
     .kind = .Value,
-    .description = "The path of a .env file with secrets for fetching inputs.",
+    .description = "The path of a .env file with secrets for fetching inputs and submitting answers.",
     .default = ".env"
   },
   .{
@@ -136,66 +142,6 @@ fn readSecrets(
   return secretsSource;
 }
 
-fn fetchInputs(
-  inputsRoot: []const u8,
-  filter: Problem.Filter,
-  secrets: *const std.StringHashMap([]const u8),
-  io: std.Io,
-  allocator: std.mem.Allocator,
-  stdout: *std.Io.Writer,
-) !void {
-  var problemsWithoutInput: std.StringHashMap(Problem) = .init(allocator);
-  defer problemsWithoutInput.deinit();
-
-  const cwd: std.Io.Dir = .cwd();
-
-  for (problems) |problem| {
-    if (!problem.testFilter(filter) or problem.input != .path or problem.fetch == null) continue;
-
-    const inputPath = try std.fs.path.join(allocator, &.{ inputsRoot, problem.input.path });
-    defer allocator.free(inputPath);
-
-    const stat = cwd.statFile(io, inputPath, .{}) catch null;
-    if (stat != null) continue;
-
-    try problemsWithoutInput.put(problem.input.path, problem);
-  }
-
-  const startTime: std.Io.Timestamp = .now(io, .boot);
-
-  var it = problemsWithoutInput.valueIterator();
-  var n: usize = 1;
-  while (it.next()) |problem| : (n += 1) {
-    const inputPath = try std.fs.path.join(allocator, &.{ inputsRoot, problem.input.path });
-    defer allocator.free(inputPath);
-
-    try stdout.print(
-      "\x1b[0G\x1b[2K\x1b[94m[\x1b[5m*\x1b[25m]\x1b[0m \x1b[1mFetching inputs (\x1b[33m{d}/{d}\x1b[39m)...\x1b[0m",
-      .{ n, problemsWithoutInput.count() }
-    );
-    try stdout.flush();
-
-    const fetch = problem.fetch.?;
-
-    const input = try fetch.func(fetch.context, secrets, io, allocator);
-    defer allocator.free(input);
-
-    if (std.fs.path.dirname(inputPath)) |dirname| try cwd.createDirPath(io, dirname);
-    try cwd.writeFile(io, .{ .sub_path = inputPath, .data = input });
-
-    try io.sleep(.fromMilliseconds(100), .boot);
-  }
-
-  try stdout.writeAll("\x1b[0G\x1b[2K");
-  if (problemsWithoutInput.count() == 0) return;
-
-  try stdout.print(
-    "\x1b[92m[+]\x1b[0m \x1b[1mFetched \x1b[33m{d}\x1b[39m input(s) \x1b[0;2m({d} ms)\x1b[0m\n",
-    .{ problemsWithoutInput.count(), startTime.durationTo(.now(io, .boot)).toMilliseconds() }
-  );
-  try stdout.flush();
-}
-
 fn doExport(
   filename: []const u8,
   problemsWithResults: []const Problem.WithResult,
@@ -269,19 +215,6 @@ fn runnerMain(rawArgs: std.process.Args, allocator: std.mem.Allocator, io: std.I
   const filter = try parseFilter(args.positional, allocator);
   defer filter.free(allocator);
 
-  if (args.@"fetch-inputs") {
-    var secrets: std.StringHashMap([]const u8) = .init(allocator);
-    defer secrets.deinit();
-
-    const secretsSource = readSecrets(&secrets, args.secrets, io, allocator) catch |err| switch (err) {
-      error.FileNotFound => return error.MissingSecretsFile,
-      else => return err
-    };
-    defer allocator.free(secretsSource);
-    
-    if (!args.pure) try fetchInputs(args.@"inputs-root", filter, &secrets, io, allocator, &stdout.interface);
-  }
-
   var answers: expected.Answers = .init(allocator);
   defer answers.deinit();
 
@@ -290,6 +223,18 @@ fn runnerMain(rawArgs: std.process.Args, allocator: std.mem.Allocator, io: std.I
   
   try importAnswers(args.expected, &answers, io, allocator, answersArena.allocator());
 
+  var secrets: std.StringHashMap([]const u8) = .init(allocator);
+  defer secrets.deinit();
+
+  const secretsSource = 
+    if (args.@"fetch-inputs" or args.submit)
+      readSecrets(&secrets, args.secrets, io, allocator) catch |err| switch (err) {
+        error.FileNotFound => return error.MissingSecretsFile,
+        else => return err
+      }
+    else null;
+  defer if (secretsSource) |source| allocator.free(source);
+
   var statusCount: utils.EnumMap(Problem.Status, usize) = .init(0);
   var totalDuration: std.Io.Duration = .zero;
   var peakMemory: usize = 0;
@@ -297,10 +242,27 @@ fn runnerMain(rawArgs: std.process.Args, allocator: std.mem.Allocator, io: std.I
   var problemsWithResults: std.ArrayList(Problem.WithResult) = .empty;
   defer problemsWithResults.deinit(allocator);
 
+  defer if (!args.pure) {
+    if (args.@"export") |filename| doExport(filename, problemsWithResults.items, io, allocator) catch {};
+    exportAnswers(args.expected, &answers, problemsWithResults.items, io, allocator) catch {};
+  };
+
   for (&problems) |*problem| {
     if (!problem.testFilter(filter)) continue;
 
-    const result = try problem.run(args.@"inputs-root", answers.get(problem.id), &stdout.interface, io, allocator);
+    const result = try problem.run(
+      .{
+        .inputsRoot = args.@"inputs-root",
+        .fetchInput = args.@"fetch-inputs",
+        .submitAnswer = args.submit
+      },
+      &answers,
+      &secrets,
+      &stdout.interface,
+      io,
+      allocator
+    );
+
     try problemsWithResults.append(allocator, .{ .problem = problem, .result = result });
 
     totalDuration.nanoseconds += result.duration.nanoseconds;
@@ -327,11 +289,6 @@ fn runnerMain(rawArgs: std.process.Args, allocator: std.mem.Allocator, io: std.I
       utils.asF64(peakMemory) / 1_000_000
     }
   );
-
-  if (!args.pure) {
-    if (args.@"export") |filename| try doExport(filename, problemsWithResults.items, io, allocator);
-    try exportAnswers(args.expected, &answers, problemsWithResults.items, io, allocator);
-  }
 
   if (statusCount.get(.Incorrect) > 0) return error.IncorrectProblems;
 }

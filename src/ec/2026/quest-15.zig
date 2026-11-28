@@ -75,15 +75,15 @@ const Map = struct {
           if (corridor.entrance == x or corridor.exit == x)
             continue :mainCorridorWalk;
 
-        if (grid[y - 1][x] != '#')
-          if (try traceCorridor(x, y - 1, y, corridorIndex, grid, &corridors, allocator)) {
-            corridorIndex += 1;
-          };
+        if (grid[y - 1][x] != '#') {
+          try traceCorridor(x, y - 1, y, corridorIndex, grid, &corridors, allocator);
+          corridorIndex += 1;
+        }
 
-        if (grid[y + 1][x] != '#')
-          if (try traceCorridor(x, y + 1, y, corridorIndex, grid, &corridors, allocator)) {
-            corridorIndex += 1;
-          };
+        if (grid[y + 1][x] != '#') {
+          try traceCorridor(x, y + 1, y, corridorIndex, grid, &corridors, allocator);
+          corridorIndex += 1;
+        }
       }
 
       break;
@@ -104,7 +104,7 @@ const Map = struct {
     grid: []const []const u8,
     corridors: *std.ArrayList(Corridor),
     allocator: std.mem.Allocator
-  ) !bool {
+  ) !void {
     var deposits: usize = 0;
     var seconds: usize = 1;
 
@@ -127,8 +127,6 @@ const Map = struct {
       }
     }
 
-    if (deposits == 0) return false;
-
     try corridors.append(allocator, .{
       .index = index,
       .entrance = startX,
@@ -144,8 +142,6 @@ const Map = struct {
       .seconds = seconds,
       .deposits = deposits
     });
-
-    return true;
   }
 
   pub fn deinit(self: Map) void {
@@ -175,7 +171,9 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
   defer map.deinit();
 
   var allCorridorsBitmask: u64 = 0;
-  for (map.corridors) |corridor| allCorridorsBitmask |= @as(u64, 1) <<| corridor.index;
+  for (map.corridors) |corridor| {
+    if (corridor.deposits > 0) allCorridorsBitmask |= @as(u64, 1) <<| corridor.index;
+  }
 
   return utils.dijkstra(struct {
     pub const Context = struct { map: Map, allCorridorsBitmask: u64 };
@@ -207,8 +205,6 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
       }
 
       const corridor = ctx.map.corridors[state.vertex.corridor];
-      if (state.corridorsBitmask & (@as(u64, 1) <<| corridor.index) != 0) return;
-
       for (ctx.map.corridors, 0..) |nextCorridor, i| {
         if (
           nextCorridor.index == corridor.index and
@@ -217,7 +213,10 @@ fn part1(rawInput: []const u8, allocator: std.mem.Allocator) !usize {
           continue;
 
         try dijkstraCtx.enqueue(
-          .{ .vertex = .{ .corridor = i }, .corridorsBitmask = state.corridorsBitmask | (@as(u64, 1) <<| corridor.index) },
+          .{
+            .vertex = .{ .corridor = i },
+            .corridorsBitmask = if (corridor.deposits > 0) state.corridorsBitmask | (@as(u64, 1) <<| corridor.index) else state.corridorsBitmask
+          },
           distance + corridor.seconds + utils.absDiff(usize, corridor.exit, nextCorridor.entrance)
         );
       }

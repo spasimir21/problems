@@ -73,7 +73,7 @@ fn exportAnswer(
 
   if (answer == null)
     for (results) |result| {
-      if (!std.mem.eql(u8, result.problem.id, id)) continue;
+      if (!std.mem.eql(u8, result.problem.id, id) or result.result.status != .Unknown) continue;
       
       if (result.result.result) |value| try writer.print(" # {d}", .{ value })
       else |_| {}

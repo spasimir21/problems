@@ -12,11 +12,14 @@ pub const Input = union (enum) {
 
 pub const Func = *const fn([]const u8, std.mem.Allocator) anyerror!usize;
 
-pub const FetchFunc = *const fn(*const anyopaque, *const std.StringHashMap([]const u8), std.Io, std.mem.Allocator) anyerror![]const u8;
+pub const Client = struct {
+  pub const VTable = struct {
+    fetchInput: ?*const fn(*const anyopaque, *const std.StringHashMap([]const u8), std.Io, std.mem.Allocator) anyerror![]const u8 = null,
+    submitAnswer: ?*const fn(*const anyopaque, usize, *const std.StringHashMap([]const u8), std.Io, std.mem.Allocator) anyerror!Status = null
+  };
 
-pub const Fetch = struct {
   context: *const anyopaque,
-  func: FetchFunc
+  vtable: *const VTable
 };
 
 id: []const u8,
@@ -24,7 +27,7 @@ name: []const u8,
 input: Input,
 func: Func,
 expected: ?usize = null,
-fetch: ?Fetch = null,
+client: ?Client = null,
 
 pub const GroupOptions = struct {
   groupId: ?[]const u8 = null,
@@ -51,7 +54,7 @@ pub fn group(comptime options: GroupOptions, comptime problemLists: anytype) [to
         .input = problem.input,
         .func = problem.func,
         .expected = problem.expected,
-        .fetch = problem.fetch
+        .client = problem.client
       };
 
       index += 1;
@@ -111,33 +114,83 @@ pub const Result = struct {
 
 pub const WithResult = struct { problem: *const Problem, result: Result };
 
+fn fetchInput(
+  self: Problem,
+  inputsRoot: []const u8,
+  secrets: *const std.StringHashMap([]const u8),
+  stdout: *std.Io.Writer,
+  io: std.Io,
+  allocator: std.mem.Allocator
+) !?[]const u8 {
+  if (self.client == null or self.client.?.vtable.fetchInput == null) return null;
+
+  try stdout.print("\x1b[34m[\x1b[5m*\x1b[25m] Fetching input for \x1b[1m{s}\x1b[22m...\x1b[0m\r", .{ self.name });
+  try stdout.flush();
+
+  const input = try self.client.?.vtable.fetchInput.?(self.client.?.context, secrets, io, allocator);
+
+  const cwd: std.Io.Dir = .cwd();
+
+  const path = try std.fs.path.join(allocator, &.{ inputsRoot, self.input.path });
+  defer allocator.free(path);
+
+  if (std.fs.path.dirname(path)) |dirname| try cwd.createDirPath(io, dirname);
+
+  try cwd.writeFile(io, .{ .sub_path = path, .data = input });
+  return input;
+}
+
 fn getInput(
-  input: Input,
+  self: Problem,
   inputsRoot: []const u8,
   io: std.Io,
   allocator: std.mem.Allocator
-) ![]const u8 {
-  if (input == .literal) return input.literal;
+) !?[]const u8 {
+  if (self.input == .literal) return self.input.literal;
 
-  const path = try std.fs.path.join(allocator, &.{ inputsRoot, input.path });
+  const path = try std.fs.path.join(allocator, &.{ inputsRoot, self.input.path });
   defer allocator.free(path);
 
-  return std.Io.Dir.cwd().readFileAlloc(io, path, allocator, .unlimited);
+  return
+    std.Io.Dir.cwd().readFileAlloc(io, path, allocator, .unlimited) catch |err| switch (err) {
+      error.FileNotFound => null,
+      else => err
+    };
 }
+
+fn submitAnswer(
+  self: Problem,
+  answer: usize,
+  secrets: *const std.StringHashMap([]const u8),
+  stdout: *std.Io.Writer,
+  io: std.Io,
+  allocator: std.mem.Allocator
+) !?Status {
+  if (self.client == null or self.client.?.vtable.submitAnswer == null) return null;
+
+  try stdout.print("\x1b[34m[\x1b[5m*\x1b[25m] Submitting \x1b[1m{d}\x1b[22m for \x1b[1m{s}\x1b[22m...\x1b[0m\r", .{ answer, self.name });
+  try stdout.flush();
+
+  return try self.client.?.vtable.submitAnswer.?(self.client.?.context, answer, secrets, io, allocator);
+}
+
+pub const RunOptions = struct {
+  inputsRoot: []const u8,
+  fetchInput: bool = false,
+  submitAnswer: bool = false
+};
 
 pub fn run(
   self: Problem,
-  inputsRoot: []const u8,
-  externalExpected: ?usize,
+  options: RunOptions,
+  answers: *std.StringHashMap(usize),
+  secrets: *const std.StringHashMap([]const u8),
   stdout: *std.Io.Writer,
   io: std.Io,
   allocator: std.mem.Allocator
 ) !Result {
-  const input = getInput(self.input, inputsRoot, io, allocator) catch |err| switch (err) {
-    error.FileNotFound => null,
-    else => return err
-  };
-
+  var input = try self.getInput(options.inputsRoot, io, allocator);
+  if (input == null and options.fetchInput) input = try self.fetchInput(options.inputsRoot, secrets, stdout, io, allocator);
   defer if (self.input == .path and input != null) allocator.free(input.?);
 
   var trackingAllocator: TrackingAllocator = .{ .backingAllocator = allocator };
@@ -146,22 +199,30 @@ pub fn run(
   const result = if (input) |i| self.func(i, trackingAllocator.allocator()) else error.MissingInput;
   const duration = startTime.durationTo(.now(io, .boot));
 
-  const expected = if (externalExpected) |e| e else self.expected;
+  const expected = if (answers.get(self.id)) |e| e else self.expected;
 
-  const status: Status =
+  var status: Status =
     if (result) |value|
       (if (expected) |e|
         (if (value == e) .Correct else .Incorrect)
         else .Unknown)
     else |_| .Incorrect;
 
+  if (status == .Unknown and options.submitAnswer)
+    if (try self.submitAnswer(result catch unreachable, secrets, stdout, io, allocator)) |newStatus| {
+      status = newStatus;
+      if (newStatus == .Correct) try answers.put(self.id, result catch unreachable);
+    };
+
   try stdout.print("\x1b[1m{s}\x1b[0m: \x1b[33m{?d}\x1b[0m \x1b[2m(", .{ self.name, result catch null });
 
   switch (status) {
     .Correct => try stdout.writeAll("\x1b[32mCorrect\x1b[39m"),
     .Incorrect => {
-      if (result) |_| try stdout.print("\x1b[31mIncorrect: expected {d}\x1b[39m", .{ expected.? })
-      else |err| try stdout.print("\x1b[31mError: {t}\x1b[39m", .{ err });
+      if (result) |_| {
+        if (expected) |e| try stdout.print("\x1b[31mIncorrect: expected {d}\x1b[39m", .{ e })
+        else try stdout.writeAll("\x1b[31mIncorrect\x1b[39m");
+      } else |err| try stdout.print("\x1b[31mError: {t}\x1b[39m", .{ err });
     },
     .Unknown => try stdout.writeAll("\x1b[33mUnknown\x1b[39m"),
   }

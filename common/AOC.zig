@@ -18,7 +18,7 @@ pub const DayOptions = struct {
   parts: []const PartOptions
 };
 
-const FetchContext = struct { year: usize, day: usize };
+const FetchContext = struct { year: usize, day: usize, part: usize };
 
 fn fetchInput(
   opaqueContext: *const anyopaque,
@@ -83,9 +83,11 @@ pub fn problemsForDay(comptime options: DayOptions) [problemsForDayCount(options
       .name = partName,
       .input = input,
       .func = part.run,
-      .fetch = .{
-        .context = &FetchContext { .year = options.year, .day = options.day },
-        .func = &fetchInput
+      .client = .{
+        .context = &FetchContext { .year = options.year, .day = options.day, .part = n + 1 },
+        .vtable = &.{
+          .fetchInput = &fetchInput
+        }
       }
     };
 

@@ -54,18 +54,23 @@ fn solveFor(lessThan: fn (void, usize, usize) bool, topN: usize, maxId: usize) f
       for (ids, 1..) |count, id| {
         if (count == 0) continue;
 
+        var candidateIndex: ?usize = null;
         for (top, 0..) |topId, i| {
-          if (topId != null and !lessThan({}, count, ids[topId.? - 1])) continue;
-          top[i] = id;
-
-          for (i + 1..topN) |j| {
-            if (top[j] != null and !lessThan({}, ids[topId.? - 1], ids[top[j].? - 1])) continue;
-            top[j] = topId;
+          if (topId == null) {
+            candidateIndex = i;
             break;
           }
 
-          break;
+          if (!lessThan({}, count, ids[topId.? - 1])) continue;
+
+          if (
+            candidateIndex == null or
+            lessThan({}, ids[top[candidateIndex.?].? - 1], ids[topId.? - 1])
+          )
+            candidateIndex = i;
         }
+
+        if (candidateIndex) |i| top[i] = id;
       }
 
       var result: usize = 1;

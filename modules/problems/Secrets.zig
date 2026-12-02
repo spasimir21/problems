@@ -20,8 +20,8 @@ pub fn deinit(self: *Secrets) void {
 }
 
 pub fn get(self: *const Secrets, key: []const u8) ?[]const u8 {
-  if (self.environMap) |env| if (env.get(key)) |value| return value;
-  return self.map.get(key);
+  if (self.map.get(key)) |value| return value;
+  return if (self.environMap) |env| env.get(key) else null;
 }
 
 pub fn importFromDotEnv(self: *Secrets, source: []const u8) !void {

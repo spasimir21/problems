@@ -6,6 +6,7 @@ pub const problems = Problem.group(
     .namePrefix = "2026 "
   },
   .{
-    @import("./day-1.zig").problems
+    @import("./day-1.zig").problems,
+    @import("./day-2.zig").problems
   }
 );

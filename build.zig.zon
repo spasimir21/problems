@@ -1,14 +1,16 @@
 .{
   .name = .problems,
   .version = "1.0.0",
-  .fingerprint = 0x8e666245cc916543,
   .minimum_zig_version = "0.16.0",
   .dependencies = .{},
+  .fingerprint = 0x8e66624550cc32a1,
   .paths = .{
-    "common",
-    "src",
+    "build",
+    "modules",
     "build.zig",
     "build.zig.zon",
-    "LICENSE"
+    "main.zig",
+    "LICENSE",
+    "README.md"
   }
 }

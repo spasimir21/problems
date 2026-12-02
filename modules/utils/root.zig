@@ -1,0 +1,62 @@
+pub const enumeratePermutations = @import("./permutations.zig").enumeratePermutations;
+pub const DisjointUnionSet = @import("./DisjointUnionSet.zig").DisjointUnionSet;
+pub const SequenceIterator = @import("./SequenceIterator.zig").SequenceIterator;
+pub const TrackingAllocator = @import("./TrackingAllocator.zig");
+pub const OrderedPair = @import("./OrderedPair.zig").OrderedPair;
+pub const enumeratePairs = @import("./pairs.zig").enumeratePairs;
+pub const dijkstra = @import("./dijkstra.zig").dijkstra;
+pub const EnumMap = @import("./EnumMap.zig").EnumMap;
+pub const Matrix = @import("./Matrix.zig").Matrix;
+pub const RLE = @import("./RLE.zig").RLE;
+pub const File = @import("./File.zig");
+pub const ANSI = @import("./ANSI.zig");
+pub const CSV = @import("./CSV.zig");
+pub const CLI = @import("./CLI.zig");
+
+const std = @import("std");
+
+pub fn ascAlphabetical(_: void, a: []const u8, b: []const u8) bool {
+  return std.mem.order(u8, a, b) == .lt;
+}
+
+pub fn countDifferences(comptime T: type, a: []const T, b: []const T) usize {
+  std.debug.assert(a.len == b.len);
+
+  var differences: usize = 0;
+  for (0..a.len) |i| {
+    if (a[i] != b[i]) differences += 1;
+  }
+
+  return differences;
+}
+
+pub fn absDiff(comptime T: type, a: T, b: T) T {
+  return @max(a, b) - @min(a, b);
+}
+
+pub fn isBase10Digit(char: u8) bool {
+  return char >= '0' and char <= '9';
+}
+
+pub fn asSigned(n: anytype) @Int(.signed, @typeInfo(@TypeOf(n)).int.bits) {
+  return @intCast(n);
+}
+
+pub fn asUnsigned(n: anytype) @Int(.unsigned, @typeInfo(@TypeOf(n)).int.bits) {
+  return @intCast(n);
+}
+
+pub fn asF64(n: anytype) f64 {
+  return @floatFromInt(n);
+}
+
+pub fn valuesOfEnum(comptime T: type) [@typeInfo(T).@"enum".fields.len]T {
+  var values: [@typeInfo(T).@"enum".fields.len]T = undefined;
+  for (0..values.len) |i| values[i] = @enumFromInt(i);
+  return values;
+}
+
+pub fn splitLines(source: []const u8) std.mem.SplitIterator(u8, .sequence) {
+  const lineBreak = if (std.mem.findScalar(u8, source, '\r') != null) "\r\n" else "\n";
+  return std.mem.splitSequence(u8, source, lineBreak);
+}

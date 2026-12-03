@@ -1,11 +1,12 @@
 # Problems
 
-A collection of programming-puzzle solutions written in Zig, with a modular runner for
+A collection of programming-puzzle solutions written in Zig, with a provider-based runner for
 [Advent of Code](https://adventofcode.com/) and [Everybody Codes](https://everybody.codes/).
 
-The runner supports runtime and compile-time problem filtering, embedded examples, authenticated input
-fetching, answer verification, Everybody Codes submissions, result exports, and per-solution timing and
-peak-heap measurements.
+Providers and solution files are discovered automatically at build time. The runner supports runtime and
+compile-time problem filtering, embedded examples, authenticated input fetching, answer verification,
+Everybody Codes submissions, result exports, per-solution timing and peak-heap measurements, and allocation
+leak detection in safety-enabled builds.
 
 ## Implemented problem sets
 
@@ -54,6 +55,12 @@ Run every available problem:
 
 ```sh
 zig build run
+```
+
+Check that the runner and every discovered solution compile:
+
+```sh
+zig build check
 ```
 
 For benchmarks, use an optimized build and disable ANSI formatting if the output is being captured:
@@ -211,49 +218,80 @@ Options with values use the `--option=value` form.
 | ------------------- | ----------------------------------------------------------- |
 | `-Dfilter=<tags>`   | Compile only problems matching the tag filter.              |
 | `-Dansi=<bool>`     | Include or exclude ANSI output support; defaults to `true`. |
-| `-Doptimize=<mode>` | Select Zig's optimization mode, such as `ReleaseFast`.      |
+| `-Doptimize=<mode>` | Select `debug`, `safe`, `fast`, or `small`.                 |
 | `-Dtarget=<target>` | Cross-compile for another target.                           |
+
+The default `debug` mode and the `safe` mode run each solution with Zig's `SafeAllocator`. A solution that
+does not release all memory allocated through its supplied allocator is reported as `error.LeakedMemory`.
+Use `-Doptimize=fast` for performance measurements.
 
 ## Project layout
 
 ```text
 build/
-├── config.zig          Typed build-option parsing
-├── Modules.zig         Module graph construction
-└── steps.zig           Run and compile-check steps
-modules/
-├── aoc/                Advent of Code day/event model and input client
-├── ec/                 Everybody Codes quest/event model and client
-├── problems/           Problem, runner, host, secrets, answers, and exports
-├── solutions/          Registered solution sets and implementations
-└── utils/              Shared algorithms, parsers, formatting, and allocators
-inputs/                 Local puzzle inputs (ignored by Git)
-main.zig                CLI host and execution pipeline
-expected.yml            Confirmed and candidate answers (ignored by Git)
-build.zig               Module wiring, options, and build steps
+├── config.zig        Typed build-option parsing
+├── providers.zig     Provider discovery and generated provider registry
+├── solutions.zig     Solution discovery and generated problem registry
+└── steps.zig         Tool, run, and compile-check steps
+problems/             Problem model, runner, host, secrets, answers, templates, and exports
+providers/
+├── aoc/              Advent of Code model, client, and day template
+└── ec/               Everybody Codes model, client, and quest template
+solutions/
+├── aoc/<year>/       Advent of Code solution files
+└── ec/<event>/       Everybody Codes solution files
+tools/new.zig         Template-based solution scaffolding tool
+utils/                Shared algorithms, parsers, formatting, and allocators
+inputs/               Local puzzle inputs (ignored by Git)
+main.zig              CLI host and execution pipeline
+expected.yml          Confirmed and candidate answers (ignored by Git)
+build.zig             Module wiring, options, discovery, and build steps
 ```
 
-The reusable `problems`, `aoc`, `ec`, and `solutions` modules are exposed by the build, while `main.zig`
-supplies the filesystem, process environment, console events, and CLI.
+The build scans each directory below `providers/`, then scans `solutions/<provider>/<set>/` for `.zig`
+files. It generates the provider and solution registry modules, so adding a correctly placed file requires no
+manual import or central registry edit. `main.zig` supplies the filesystem, process environment, console
+events, and CLI around the reusable `problems`, `providers`, `solutions`, and `utils` modules.
 
 ## Adding a solution
 
-### Advent of Code
+The `new` build step creates a starter file from the selected provider's template. Its first argument is the
+directory relative to `solutions/`, followed by the template name and its arguments:
 
-1. Add `modules/solutions/aoc/<year>/day-<day>.zig`.
+```sh
+# Creates solutions/aoc/2026/day-4.zig
+zig build new -- aoc/2026 day 4
+
+# Creates solutions/ec/story-4/quest-4.zig
+zig build new -- ec/story-4 quest 4
+```
+
+List all available templates and their arguments with:
+
+```sh
+zig build new -- --help
+```
+
+The scaffolder creates missing directories and refuses to overwrite an existing file. Use
+`--solutions-root=<path>` for a different root and `--no-ansi` for plain output.
+
+### Advent of Code days
+
+1. Run `zig build new -- aoc/<year> day <day>`, or create `solutions/aoc/<year>/day-<day>.zig` manually.
 2. Export `pub const Day: AOC.Day` with its day number and parts.
 3. Implement each part as `fn ([]const u8, std.mem.Allocator) !Problem.Answer` and add embedded tests where
    available.
-4. Import the day from `modules/solutions/aoc/<year>/<year>.zig`.
-5. For a new year, export and aggregate it in `modules/solutions/aoc/AOC.zig`.
 
-### Everybody Codes
+### Everybody Codes quests
 
-1. Add the quest below the appropriate year or story directory.
+1. Run `zig build new -- ec/<event> quest <quest>`, where the event is a year such as `2026` or a story such
+   as `story-4`.
 2. Export `pub const Quest: EC.Quest` with its quest number and parts.
 3. Implement the same solution function signature and add embedded tests where available.
-4. Import the quest from its event module.
-5. For a new event, export and aggregate it in `modules/solutions/ec/EC.zig`.
+
+The directory names identify the provider and set. AOC sets must be numeric years; EC sets must be numeric
+years or use the `story-<number>` form. The generated registry passes every solution file in a set to that
+provider, which derives the problem IDs, names, inputs, tests, and clients from the exported `Day` or `Quest`.
 
 Finish by checking the build and running the new embedded tests:
 
@@ -262,8 +300,10 @@ zig build check
 zig build run -- <platform> <event> <day-or-quest> test
 ```
 
-The AOC and EC models generate problem IDs, display names, external input IDs, and site clients from these
-declarations.
+To add another provider, create `providers/<name>/root.zig`. A provider exposes `templates` and
+`getProblemsOfSet(set, files)`; it can keep any supporting models, clients, and template definitions beside
+its root. The build discovers the provider automatically, and solutions placed under
+`solutions/<name>/<set>/` become available to its registry.
 
 ## License
 

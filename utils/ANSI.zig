@@ -7,6 +7,7 @@ pub const Mode = struct {
   pub const Bold: Mode = .{ .set = 1, .reset = 22 };
   pub const Dim: Mode = .{ .set = 2, .reset = 22 };
   pub const Italic: Mode = .{ .set = 3, .reset = 23 };
+  pub const Underline: Mode = .{ .set = 4, .reset = 24 };
   pub const Blinking: Mode = .{ .set = 5, .reset = 25 };
 
   pub const Red: Mode = .{ .set = 31, .reset = 39 };

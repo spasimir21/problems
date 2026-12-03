@@ -51,7 +51,7 @@ const Config = struct {
 };
 
 pub fn build(b: *Build) void {
-  const utils = b.createModule(.{ .root_source_file = b.path("utils/root.zig") });
+  const utils = b.addModule("utils", .{ .root_source_file = b.path("utils/root.zig") });
 
   const problems = b.addModule("problems", .{
     .root_source_file = b.path("problems/root.zig"),
@@ -72,6 +72,20 @@ pub fn build(b: *Build) void {
   });
 
   const config = parseConfig(b, Config, Config.Extra { .name = EXECUTABLE_NAME });
+
+  const newTool = b.createModule(.{
+    .root_source_file = b.path("tools/new.zig"),
+    .target = b.graph.host,
+    .optimize = .fast,
+    .imports = &.{
+      .{ .name = "utils", .module = utils },
+      .{ .name = "problems", .module = problems },
+      .{ .name = "providers", .module = providers },
+      .{ .name = "config", .module = config }
+    }
+  });
+
+  _ = steps.addToolStep(b, "new", newTool, "Quickly add new solutions through templates");
 
   const main = b.createModule(.{
     .root_source_file = b.path("main.zig"),

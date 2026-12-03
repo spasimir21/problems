@@ -1,5 +1,6 @@
-const Modules = @import("./build/Modules.zig");
-const config = @import("./build/config.zig");
+const addProvidersModule = @import("./build/providers.zig").addProvidersModule;
+const addSolutionsModule = @import("./build/solutions.zig").addSolutionsModule;
+const parseConfig = @import("./build/config.zig").parse;
 const steps = @import("./build/steps.zig");
 
 const std = @import("std");
@@ -50,52 +51,38 @@ const Config = struct {
 };
 
 pub fn build(b: *Build) void {
-  const modules: Modules = .create(b, &.{
-    .{
-      .name = "config",
-      .module = config.parse(
-        b,
-        Config,
-        Config.Extra {
-          .name = EXECUTABLE_NAME
-        }
-      )
-    },
-    .{
-      .name = "problems",
-      .module = b.createModule(.{ .root_source_file = b.path("modules/problems/root.zig") }),
-      .imports = &.{ "utils" },
-      .public = true
-    },
-    .{
-      .name = "ec",
-      .module = b.createModule(.{ .root_source_file = b.path("modules/ec/root.zig") }),
-      .imports = &.{ "problems", "utils" },
-      .public = true
-    },
-    .{
-      .name = "aoc",
-      .module = b.createModule(.{ .root_source_file = b.path("modules/aoc/root.zig") }),
-      .imports = &.{ "problems", "utils" },
-      .public = true
-    },
-    .{
-      .name = "utils",
-      .module = b.createModule(.{ .root_source_file = b.path("modules/utils/root.zig") })
-    },
-    .{
-      .name = "solutions",
-      .module = b.createModule(.{ .root_source_file = b.path("modules/solutions/root.zig") }),
-      .imports = &.{ "problems", "ec", "aoc", "utils" },
-      .public = true
+  const utils = b.createModule(.{ .root_source_file = b.path("utils/root.zig") });
+
+  const problems = b.addModule("problems", .{
+    .root_source_file = b.path("problems/root.zig"),
+    .imports = &.{
+      .{ .name = "utils", .module = utils }
     }
   });
+
+  const providers = addProvidersModule(b, "providers", "providers", &.{
+    .{ .name = "utils", .module = utils },
+    .{ .name = "problems", .module = problems }
+  });
+
+  const solutions = addSolutionsModule(b, "solutions", "solutions", &.{
+    .{ .name = "utils", .module = utils },
+    .{ .name = "problems", .module = problems },
+    .{ .name = "providers", .module = providers }
+  });
+
+  const config = parseConfig(b, Config, Config.Extra { .name = EXECUTABLE_NAME });
 
   const main = b.createModule(.{
     .root_source_file = b.path("main.zig"),
     .target = b.standardTargetOptions(.{}),
     .optimize = b.standardOptimizeOption(.{}),
-    .imports = modules.imports
+    .imports = &.{
+      .{ .name = "utils", .module = utils },
+      .{ .name = "problems", .module = problems },
+      .{ .name = "solutions", .module = solutions },
+      .{ .name = "config", .module = config }
+    }
   });
 
   _ = steps.addRunStep(b, EXECUTABLE_NAME, main);

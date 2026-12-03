@@ -279,7 +279,12 @@ pub fn main(init: std.process.Init) !void {
 
   var it = filter.iterator(allProblems);
   while (it.next()) |problem|
-    if (runner.run(problem, .{ .fetchInput = args.@"fetch-inputs", .submitAnswer = args.submit, .io = init.io })) |result| {
+    if (runner.run(problem, .{
+      .safe = @import("builtin").mode.runtimeSafety(),
+      .fetchInput = args.@"fetch-inputs",
+      .submitAnswer = args.submit,
+      .io = init.io
+    })) |result| {
       try stdout.writer().print("{f}: ", .{ ansi.format("{s}", .{ problem.name }, &.{ .Bold }) } );
 
       if (result.answer) |answer| try stdout.writer().print("{f} ", .{ ansi.format("{f}", .{ answer }, &.{ .Yellow }) })

@@ -19,6 +19,7 @@ pub const Event = union (enum) {
 };
 
 pub const Config = struct {
+  safe: bool = false,
   fetchInput: bool = false,
   submitAnswer: bool = false,
   io: ?std.Io = null
@@ -66,13 +67,25 @@ pub fn run(self: *Runner, problem: *const Problem, config: Config) !Problem.Resu
 
   defer if (problem.input == .external) self.allocator.free(input);
 
-  var trackingAllocator: utils.TrackingAllocator = .{ .backingAllocator = self.allocator };
+  var safeAllocator: std.heap.SafeAllocator = if (config.safe) .init(self.allocator, .{}) else undefined;
+
+  var runAllocator: utils.TrackingAllocator = .{ .backingAllocator = if (config.safe) safeAllocator.allocator() else self.allocator };
   const startTime = self.host.getTimestamp();
 
-  const answer = problem.func(input, trackingAllocator.allocator());
+  var answer = problem.func(input, runAllocator.allocator());
 
   const duration = startTime.durationTo(self.host.getTimestamp());
-  const peakHeapUsage = trackingAllocator.peak;
+  const peakHeapUsage = runAllocator.peak;
+
+  if (answer) |value| {
+    defer value.deinit(runAllocator.allocator());
+    answer = try value.clone(self.allocator);
+  } else |_| {}
+
+  errdefer if (answer) |value| value.deinit(self.allocator) else |_| {};
+
+  if (config.safe)
+    if (safeAllocator.deinit() > 0) return error.LeakedMemory;
 
   var expected = problem.expected orelse self.expected.get(problem.id);
   var status: Problem.Result.Status =

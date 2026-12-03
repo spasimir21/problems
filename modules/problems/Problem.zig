@@ -43,6 +43,13 @@ pub const Answer = union (enum) {
     }
   }
 
+  pub fn clone(self: Answer, allocator: std.mem.Allocator) !Answer {
+    return switch (self) {
+      .string => |s| try fromString(s, allocator),
+      .usize => |n| .{ .usize = n }
+    };
+  }
+
   pub fn deinit(self: Answer, allocator: std.mem.Allocator) void {
     switch (self) {
       .string => |s| allocator.free(s),

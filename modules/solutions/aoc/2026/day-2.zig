@@ -24,7 +24,7 @@ pub const Input = struct {
 
   pub fn next(self: *Input) ?Color {
     if (self.index >= self.source.len) return null;
-    const color: Color = @enumFromInt(self.source[self.index]);
+    const color: Color = @fromBackingInt(self.source[self.index]);
     self.index += 1;
     return color;
   }

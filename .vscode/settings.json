@@ -1,0 +1,4 @@
+{
+  "zig.buildOnSaveProvider": "extension",
+  "zig.buildOnSaveArgs": ["check", "-fincremental"]
+}

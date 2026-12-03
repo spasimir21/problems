@@ -133,7 +133,7 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
     if (dus.join(pair.aIndex, pair.bIndex)) lastPair = pair;
   }
 
-  return .{ .usize = @as(usize, @intFromFloat(input.boxes[lastPair.aIndex].x * input.boxes[lastPair.bIndex].x)) };
+  return .{ .usize = @as(usize, @trunc(input.boxes[lastPair.aIndex].x * input.boxes[lastPair.bIndex].x)) };
 }
 
 fn part1Test(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {

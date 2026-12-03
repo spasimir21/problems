@@ -50,9 +50,9 @@ pub fn asF64(n: anytype) f64 {
   return @floatFromInt(n);
 }
 
-pub fn valuesOfEnum(comptime T: type) [@typeInfo(T).@"enum".fields.len]T {
-  var values: [@typeInfo(T).@"enum".fields.len]T = undefined;
-  for (0..values.len) |i| values[i] = @enumFromInt(i);
+pub fn valuesOfEnum(comptime T: type) [@typeInfo(T).@"enum".field_values.len]T {
+  var values: [@typeInfo(T).@"enum".field_values.len]T = undefined;
+  inline for (@typeInfo(T).@"enum".field_values, 0..) |v, i| values[i] = @fromBackingInt(v);
   return values;
 }
 

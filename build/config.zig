@@ -3,17 +3,21 @@ const std = @import("std");
 const Build = std.Build;
 
 pub fn parse(b: *Build, comptime Config: type, context: anytype) *Build.Module {
+  const optionsTypeInfo = @typeInfo(Config.Options).@"struct";
+  const configTypeInfo = @typeInfo(Config).@"struct";
+
   var rawOptions: Config.Options = .{};
-  inline for (@typeInfo(Config.Options).@"struct".fields) |option| {
-    const value = b.option(option.type, option.name, @field(Config.Options.Descriptions, option.name));
-    if (value) |v| @field(rawOptions, option.name) = v;
+
+  inline for (optionsTypeInfo.field_names, optionsTypeInfo.field_types) |name, optionType| {
+    const value = b.option(optionType, name, @field(Config.Options.Descriptions, name));
+    if (value) |v| @field(rawOptions, name) = v;
   }
 
   const config = Config.parse(context, rawOptions, b.allocator) catch |err| @panic(@errorName(err));
 
   const options = b.addOptions();
-  inline for (@typeInfo(Config).@"struct".fields) |field|
-    options.addOption(field.type, field.name, @field(config, field.name));
+  inline for (configTypeInfo.field_names, configTypeInfo.field_types) |name, fieldType|
+    options.addOption(fieldType, name, @field(config, name));
 
   return options.createModule();
 }

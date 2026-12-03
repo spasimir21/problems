@@ -1,7 +1,7 @@
 .{
   .name = .problems,
   .version = "1.0.0",
-  .minimum_zig_version = "0.16.0",
+  .minimum_zig_version = "0.17.0",
   .dependencies = .{},
   .fingerprint = 0x8e66624550cc32a1,
   .paths = .{

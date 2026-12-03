@@ -56,7 +56,7 @@ fn ArgumentsType(comptime parameters: []const Parameter) type {
   return @Struct(
     .auto, null,
     &parameterNames, &parameterTypes,
-    &@as([parameterNames.len]std.builtin.Type.StructField.Attributes, @splat(.{}))
+    &@as([parameterNames.len]std.builtin.Type.Struct.FieldAttributes, @splat(.{}))
   );
 }
 

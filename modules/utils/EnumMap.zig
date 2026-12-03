@@ -1,13 +1,13 @@
 pub fn EnumMap(comptime E: type, comptime T: type) type {
-  const fields = @typeInfo(E).@"enum".fields;
+  const values = @typeInfo(E).@"enum".field_values;
 
   return struct {
-    len: usize = fields.len,
-    values: [fields.len]T,
+    len: usize = values.len,
+    values: [values.len]T,
 
     pub fn indexOf(value: E) usize {
-      inline for (fields, 0..) |field, i|
-        if (field.value == @intFromEnum(value))
+      inline for (values, 0..) |enumValue, i|
+        if (enumValue == @backingInt(value))
           return i;
 
       unreachable;

@@ -11,9 +11,9 @@ pub fn addRunStep(b: *Build, name: []const u8, module: *Build.Module) *Build.Ste
   b.installArtifact(executable);
   
   const run = b.addRunArtifact(executable);
+  run.addPassthruArgs();
+  
   run.step.dependOn(b.getInstallStep());
-
-  if (b.args) |args| run.addArgs(args);
 
   const step = b.step("run", "Runs the executable");
   step.dependOn(&run.step);

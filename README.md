@@ -13,11 +13,11 @@ leak detection in safety-enabled builds.
 | Platform        | Event   |        Implemented | Puzzle parts | Embedded tests | Registered problems |
 | --------------- | ------- | -----------------: | -----------: | -------------: | ------------------: |
 | Advent of Code  | 2025    |          Days 1-12 |           23 |             22 |                  45 |
-| Advent of Code  | 2026    |           Days 1–3 |            6 |              6 |                  12 |
+| Advent of Code  | 2026    |           Days 1–4 |            8 |              8 |                  16 |
 | Everybody Codes | 2026    |        Quests 1–20 |           60 |             57 |                 117 |
 | Everybody Codes | Story 3 |            Quest 1 |            3 |              3 |                   6 |
 | Everybody Codes | Story 4 |         Quests 1–3 |            9 |              8 |                  17 |
-| **Total**       |         | **40 days/quests** |      **101** |         **96** |             **197** |
+| **Total**       |         | **41 days/quests** |      **103** |         **98** |             **201** |
 
 Registered problems include real puzzle parts and embedded tests. Run `zig build run -- --list` for the
 authoritative list of IDs and tags included in the executable.
@@ -222,8 +222,8 @@ Options with values use the `--option=value` form.
 | `-Dtarget=<target>` | Cross-compile for another target.                           |
 
 The default `debug` mode and the `safe` mode run each solution with Zig's `SafeAllocator`. A solution that
-does not release all memory allocated through its supplied allocator is reported as `error.LeakedMemory`.
-Use `-Doptimize=fast` for performance measurements.
+does not release all memory allocated through its supplied allocator is reported as `error.LeakedMemory`. Use
+`-Doptimize=fast` for performance measurements.
 
 ## Project layout
 
@@ -248,10 +248,10 @@ expected.yml          Confirmed and candidate answers (ignored by Git)
 build.zig             Module wiring, options, discovery, and build steps
 ```
 
-The build scans each directory below `providers/`, then scans `solutions/<provider>/<set>/` for `.zig`
-files. It generates the provider and solution registry modules, so adding a correctly placed file requires no
-manual import or central registry edit. `main.zig` supplies the filesystem, process environment, console
-events, and CLI around the reusable `problems`, `providers`, `solutions`, and `utils` modules.
+The build scans each directory below `providers/`, then scans `solutions/<provider>/<set>/` for `.zig` files.
+It generates the provider and solution registry modules, so adding a correctly placed file requires no manual
+import or central registry edit. `main.zig` supplies the filesystem, process environment, console events, and
+CLI around the reusable `problems`, `providers`, `solutions`, and `utils` modules.
 
 ## Adding a solution
 
@@ -302,8 +302,8 @@ zig build run -- <platform> <event> <day-or-quest> test
 
 To add another provider, create `providers/<name>/root.zig`. A provider exposes `templates` and
 `getProblemsOfSet(set, files)`; it can keep any supporting models, clients, and template definitions beside
-its root. The build discovers the provider automatically, and solutions placed under
-`solutions/<name>/<set>/` become available to its registry.
+its root. The build discovers the provider automatically, and solutions placed under `solutions/<name>/<set>/`
+become available to its registry.
 
 ## License
 

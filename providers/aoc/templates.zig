@@ -28,7 +28,7 @@ const TEMPLATE =
   \\  var input: Input = try .init(rawInput, allocator);
   \\  defer input.deinit();
   \\  
-  \\  return 0;
+  \\  return .{{ .usize = 0 }};
   \\}}
   \\
   \\pub const Day: AOC.Day = .{{

@@ -209,13 +209,13 @@ fn formatStatus(
 }
 
 pub fn main(init: std.process.Init) !void {
-  var stdout: utils.File.Writer(4096) = .create(.stdout(), init.io);
-  defer stdout.flush() catch {};
-  stdout.begin();
-
   var stderr: utils.File.Writer(4096) = .create(.stderr(), init.io);
   defer stderr.flush() catch {};
   stderr.begin();
+
+  var stdout: utils.File.Writer(4096) = .create(.stdout(), init.io);
+  defer stdout.flush() catch {};
+  stdout.begin();
 
   var args: CLI.Arguments = try CLI.parseArguments(init.minimal.args, init.gpa);
   defer CLI.deinitArguments(&args);
@@ -277,6 +277,8 @@ pub fn main(init: std.process.Init) !void {
   const filter: problems.Problem.Filter = try .fromTags(args.positional, init.gpa);
   defer filter.deinit();
 
+  var errors: usize = 0;
+
   var it = filter.iterator(allProblems);
   while (it.next()) |problem|
     if (runner.run(problem, .{
@@ -311,6 +313,8 @@ pub fn main(init: std.process.Init) !void {
 
       try stdout.writer().flush();
     } else |err| {
+      errors += 1;
+
       try stderr.writer().print("{f}\n", .{
           ansi.format("[Error] Encountered an error while running {s}: {t}", .{ problem.name, err }, &.{ .Red })
         });
@@ -372,11 +376,13 @@ pub fn main(init: std.process.Init) !void {
     }
   }
 
-  if (runner.summary.total == 0) {
+  if (runner.summary.total == 0)
     try stderr.writer().print("{f}\n", .{
       ansi.format("[Warning] No problems were executed!", .{}, &.{ .Yellow })
     });
 
-    try stderr.writer().flush();
-  }
+  if (errors > 0)
+    try stderr.writer().print("{f}\n", .{
+      ansi.format("[Warning] Ran into {d} error(s)!", .{ errors }, &.{ .Yellow })
+    });
 }

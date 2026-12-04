@@ -4,7 +4,7 @@ const config = @import("config");
 const utils = @import("utils");
 const std = @import("std");
 
-const CLI = utils.CLI.ArgumentParser(config.name ++ "-new", "[directory] [template] [...template arguments]", &.{
+const CLI = utils.CLI.ArgumentParser(config.name ++ "-new", "[provider] [set] [template] [...template arguments]", &.{
   .{
     .name = "help",
     .kind = .Flag,
@@ -21,7 +21,7 @@ const CLI = utils.CLI.ArgumentParser(config.name ++ "-new", "[directory] [templa
     .name = "solutions-root",
     .kind = .Value,
     .description = "The root path of all solutions.",
-    .default = "./solutions"
+    .default = "solutions"
   },
   .{
     .name = "no-ansi",
@@ -30,11 +30,19 @@ const CLI = utils.CLI.ArgumentParser(config.name ++ "-new", "[directory] [templa
   }
 });
 
-const templates: []const Template = templates: {
-  var all: []const Template = &.{};
-  for (providers.all) |provider| all = all ++ provider.templates;
-  break :templates all;
-};
+fn printHelp(stdout: *std.Io.Writer) !void {
+  try stdout.writeAll(CLI.HELP_MESSAGE);
+
+  try stdout.writeAll("\nTemplates:\n");
+  inline for (@typeInfo(providers).@"struct".decl_names) |provider| {
+    if (comptime std.mem.eql(u8, provider, "all")) continue;
+    try stdout.print("  - {s}\n", .{ provider });
+
+    const templates = @field(providers, provider).templates;
+    for (templates) |template|
+      try stdout.print("    - {s} {s} - {s}\n", .{ template.id, template.arguments, template.description });
+  }
+}
 
 pub fn main(init: std.process.Init) !void {
   var stdout: utils.File.Writer(4096) = .create(.stdout(), init.io);
@@ -58,30 +66,41 @@ pub fn main(init: std.process.Init) !void {
   try stderr.writer().flush();
 
   if (args.help) {
-    try stdout.writer().writeAll(CLI.HELP_MESSAGE);
-
-    try stdout.writer().writeAll("\nTemplates:\n");
-    for (templates) |template|
-      try stdout.writer().print("  - {s} {s} - {s}\n", .{ template.id, template.arguments, template.description });
-
+    try printHelp(stdout.writer());
     return;
   }
 
-  if (args.positional.len < 2) {
+  if (args.positional.len < 3) {
     try stderr.writer().print("{f}\n", .{
-      ansi.format("[Error] At least 2 positional arguments must be provided!", .{}, &.{ .Red })
+      ansi.format("[Error] At least 3 positional arguments must be provided!", .{}, &.{ .Red })
     });
 
     try stderr.writer().flush();
     std.process.exit(1);
   }
 
-  const subpath = args.positional[0];
-  const templateId = args.positional[1];
-  const templateArgs = args.positional[2..];
+  const provider = args.positional[0];
+  const set = args.positional[1];
+  const templateId = args.positional[2];
+  const templateArgs = args.positional[3..];
+
+  var templates: ?[]const Template = null;
+  inline for (@typeInfo(providers).@"struct".decl_names) |name|
+    if (std.mem.eql(u8, name, provider) and comptime !std.mem.eql(u8, name, "all")) {
+      templates = @field(providers, name).templates;
+    };
+
+  if (templates == null) {
+    try stderr.writer().print("{f}\n", .{
+      ansi.format("[Error] Provider `{s}` not found!", .{ provider }, &.{ .Red })
+    });
+
+    try stderr.writer().flush();
+    std.process.exit(1);
+  }
 
   var template: ?Template = null;
-  for (templates) |t|
+  for (templates.?) |t|
     if (std.mem.eql(u8, t.id, templateId)) {
       template = t;
       break;
@@ -89,7 +108,7 @@ pub fn main(init: std.process.Init) !void {
 
   if (template == null) {
     try stderr.writer().print("{f}\n", .{
-      ansi.format("[Error] Template `{s}` not found!", .{ templateId }, &.{ .Red })
+      ansi.format("[Error] Template `{s}` not found for provider `{s}`!", .{ templateId, provider }, &.{ .Red })
     });
 
     try stderr.writer().flush();
@@ -104,7 +123,7 @@ pub fn main(init: std.process.Init) !void {
   const filename = try template.?.getFilename(templateArgs, init.gpa);
   defer init.gpa.free(filename);
 
-  const path = try std.fs.path.join(init.gpa, &.{ args.@"solutions-root", subpath, filename });
+  const path = try std.fs.path.join(init.gpa, &.{ args.@"solutions-root", provider, set, filename });
   defer init.gpa.free(path);
 
   const cwd: std.Io.Dir = .cwd();
@@ -114,7 +133,7 @@ pub fn main(init: std.process.Init) !void {
   const file = cwd.createFile(init.io, path, .{ .exclusive = !args.force }) catch |err| switch (err) {
     error.PathAlreadyExists => {
       try stderr.writer().print("{f}\n", .{
-        ansi.format("[Error] File already exists! Try again with --force.", .{}, &.{ .Red })
+        ansi.format("[Error] {s} already exists! Try again with --force.", .{ path }, &.{ .Red })
       });
 
       try stderr.writer().flush();
@@ -130,8 +149,15 @@ pub fn main(init: std.process.Init) !void {
 
   try template.?.write(templateArgs, writer.writer(), init.gpa);
 
-  try stdout.writer().print("{f} {f}\n", .{
+  try stdout.writer().print("{f} Created {f}\n", .{
     ansi.format("[+]", .{}, &.{ .BrightGreen }),
     ansi.format("{s}", .{ path }, &.{ .Bold, .Underline })
+  });
+
+  const name = if (std.mem.lastIndexOfScalar(u8, filename, '.')) |index| filename[0..index] else filename;
+
+  try stdout.writer().print("{f} Run with {f}\n", .{
+    ansi.format("[i]", .{}, &.{ .BrightBlue }),
+    ansi.format("zig build run -- {s} {s} {s}", .{ provider, set, name }, &.{ .Bold, .Underline })
   });
 }

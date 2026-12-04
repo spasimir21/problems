@@ -260,10 +260,10 @@ directory relative to `solutions/`, followed by the template name and its argume
 
 ```sh
 # Creates solutions/aoc/2026/day-4.zig
-zig build new -- aoc/2026 day 4
+zig build new -- aoc 2026 day 4
 
 # Creates solutions/ec/story-4/quest-4.zig
-zig build new -- ec/story-4 quest 4
+zig build new -- ec story-4 quest 4
 ```
 
 List all available templates and their arguments with:
@@ -277,14 +277,14 @@ The scaffolder creates missing directories and refuses to overwrite an existing 
 
 ### Advent of Code days
 
-1. Run `zig build new -- aoc/<year> day <day>`, or create `solutions/aoc/<year>/day-<day>.zig` manually.
+1. Run `zig build new -- aoc <year> day <day>`, or create `solutions/aoc/<year>/day-<day>.zig` manually.
 2. Export `pub const Day: AOC.Day` with its day number and parts.
 3. Implement each part as `fn ([]const u8, std.mem.Allocator) !Problem.Answer` and add embedded tests where
    available.
 
 ### Everybody Codes quests
 
-1. Run `zig build new -- ec/<event> quest <quest>`, where the event is a year such as `2026` or a story such
+1. Run `zig build new -- ec <event> quest <quest>`, where the event is a year such as `2026` or a story such
    as `story-4`.
 2. Export `pub const Quest: EC.Quest` with its quest number and parts.
 3. Implement the same solution function signature and add embedded tests where available.

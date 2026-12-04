@@ -1,7 +1,7 @@
 const Problem = @import("problems").Problem;
 const std = @import("std");
 
-pub const templates = @import("./templates.zig").templates;
+pub const templates = @import("./templates/templates.zig").templates;
 pub const Day = @import("./Day.zig");
 
 pub fn getProblemsOfSet(set: []const u8, files: anytype) []const Problem {

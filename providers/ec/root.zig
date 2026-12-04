@@ -1,7 +1,7 @@
 const Problem = @import("problems").Problem;
 const std = @import("std");
 
-pub const templates = @import("./templates.zig").templates;
+pub const templates = @import("./templates/templates.zig").templates;
 pub const Event = @import("./Event.zig").Event;
 pub const Quest = @import("./Quest.zig");
 

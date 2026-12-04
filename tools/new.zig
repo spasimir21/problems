@@ -12,6 +12,12 @@ const CLI = utils.CLI.ArgumentParser(config.name ++ "-new", "[directory] [templa
     .description = "Displays this help screen."
   },
   .{
+    .name = "force",
+    .shortName = "f",
+    .kind = .Flag,
+    .description = "Allows existing files to be overwritten."
+  },
+  .{
     .name = "solutions-root",
     .kind = .Value,
     .description = "The root path of all solutions.",
@@ -105,12 +111,24 @@ pub fn main(init: std.process.Init) !void {
 
   if (std.fs.path.dirname(path)) |dirname| try cwd.createDirPath(init.io, dirname);
 
-  var file: utils.File.Writer(4096) = .create(try cwd.createFile(init.io, path, .{ .exclusive = true }), init.io);
+  const file = cwd.createFile(init.io, path, .{ .exclusive = !args.force }) catch |err| switch (err) {
+    error.PathAlreadyExists => {
+      try stderr.writer().print("{f}\n", .{
+        ansi.format("[Error] File already exists! Try again with --force.", .{}, &.{ .Red })
+      });
 
-  file.begin();
-  defer file.finish();
+      try stderr.writer().flush();
+      std.process.exit(1);
+    },
+    else => return err
+  };
 
-  try template.?.write(templateArgs, file.writer(), init.gpa);
+  var writer: utils.File.Writer(4096) = .create(file, init.io);
+  defer writer.finish();
+
+  writer.begin();
+
+  try template.?.write(templateArgs, writer.writer(), init.gpa);
 
   try stdout.writer().print("{f} {f}\n", .{
     ansi.format("[+]", .{}, &.{ .BrightGreen }),

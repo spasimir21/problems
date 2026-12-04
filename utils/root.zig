@@ -60,3 +60,10 @@ pub fn splitLines(source: []const u8) std.mem.SplitIterator(u8, .sequence) {
   const lineBreak = if (std.mem.findScalar(u8, source, '\r') != null) "\r\n" else "\n";
   return std.mem.splitSequence(u8, source, lineBreak);
 }
+
+pub fn replaceAlloc(comptime T: type, input: []const T, search: []const T, replace: []const T, allocator: std.mem.Allocator) ![]const T {
+  const size = std.mem.replacementSize(T, input, search, replace);
+  const output = try allocator.alloc(T, size);
+  _ = std.mem.replace(T, input, search, replace, output);
+  return output;
+}

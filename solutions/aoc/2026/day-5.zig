@@ -74,18 +74,26 @@ fn parseButtons(input: []const u8, allocator: std.mem.Allocator) ![]const Button
   return buttons.toOwnedSlice(allocator);
 }
 
+const MAX_VALUE = 9999;
+
 fn checkAllButtonCombinations(
   n: usize,
   presses: usize,
   maxPresses: usize,
   buttons: []const Button,
-  seen: *std.AutoHashMap(usize, void)
+  seen: []bool,
+  sum: *usize
 ) !void {
   if (presses == maxPresses) return;
   for (buttons) |button| {
     const value = button.apply(n);
-    try seen.put(value, {});
-    try checkAllButtonCombinations(value, presses + 1, maxPresses, buttons, seen);
+    
+    if (!seen[value]) {
+      seen[value] = true;
+      sum.* += value;
+    }
+
+    try checkAllButtonCombinations(value, presses + 1, maxPresses, buttons, seen, sum);
   }
 }
 
@@ -93,14 +101,13 @@ fn part1(input: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   const buttons = try parseButtons(input, allocator);
   defer allocator.free(buttons);
 
-  var seen: std.AutoHashMap(usize, void) = .init(allocator);
-  defer seen.deinit();
+  const seen = try allocator.alloc(bool, MAX_VALUE + 1);
+  defer allocator.free(seen);
 
-  try checkAllButtonCombinations(0, 0, 3, buttons, &seen);
+  @memset(seen, false);
 
-  var it = seen.keyIterator();
   var sum: usize = 0;
-  while (it.next()) |keyPtr| sum += keyPtr.*;
+  try checkAllButtonCombinations(0, 0, 3, buttons, seen, &sum);
 
   return .{ .usize = sum };
 }
@@ -109,16 +116,17 @@ fn checkAllUniqueNumbers(
   n: usize,
   max: usize,
   buttons: []const Button,
-  seen: *std.AutoHashMap(usize, void)
+  seen: []bool,
+  sum: *usize
 ) !void {
   for (buttons) |button| {
     const value = button.apply(n);
-    if (value > max) continue;
+    if (value > max or seen[value]) continue;
 
-    const entry = try seen.getOrPut(value);
-    if (entry.found_existing) continue;
+    seen[value] = true;
+    sum.* += value;
 
-    try checkAllUniqueNumbers(value, max, buttons, seen);
+    try checkAllUniqueNumbers(value, max, buttons, seen, sum);
   }
 }
 
@@ -126,14 +134,13 @@ fn part2(input: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   const buttons = try parseButtons(input, allocator);
   defer allocator.free(buttons);
 
-  var seen: std.AutoHashMap(usize, void) = .init(allocator);
-  defer seen.deinit();
+  const seen = try allocator.alloc(bool, MAX_VALUE + 1);
+  defer allocator.free(seen);
 
-  try checkAllUniqueNumbers(0, 9999, buttons, &seen);
+  @memset(seen, false);
 
-  var it = seen.keyIterator();
   var sum: usize = 0;
-  while (it.next()) |keyPtr| sum += keyPtr.*;
+  try checkAllUniqueNumbers(0, MAX_VALUE, buttons, seen, &sum);
 
   return .{ .usize = sum };
 }

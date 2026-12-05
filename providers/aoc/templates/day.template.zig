@@ -7,7 +7,7 @@ const TEST_INPUTS = .{
   \\
 };
 
-pub const Input = struct {
+const Input = struct {
   pub fn init(source: []const u8, allocator: std.mem.Allocator) !Input {
     _ = source;
     _ = allocator;

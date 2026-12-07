@@ -18,6 +18,10 @@ pub fn Matrix(comptime T: type) type {
       return self;
     }
 
+    pub inline fn row(self: @This(), y: usize) []T {
+      return self.values[y * self.width..(y + 1) * self.width];
+    }
+
     pub inline fn get(self: @This(), x: usize, y: usize) T {
       return self.values[y * self.width + x];
     }

@@ -4,9 +4,11 @@ pub const SequenceIterator = @import("./SequenceIterator.zig").SequenceIterator;
 pub const TrackingAllocator = @import("./TrackingAllocator.zig");
 pub const OrderedPair = @import("./OrderedPair.zig").OrderedPair;
 pub const enumeratePairs = @import("./pairs.zig").enumeratePairs;
+pub const hungarian = @import("./hungarian.zig").hungarian;
 pub const dijkstra = @import("./dijkstra.zig").dijkstra;
 pub const EnumMap = @import("./EnumMap.zig").EnumMap;
 pub const Matrix = @import("./Matrix.zig").Matrix;
+pub const Queue = @import("./Queue.zig").Queue;
 pub const RLE = @import("./RLE.zig").RLE;
 pub const File = @import("./File.zig");
 pub const ANSI = @import("./ANSI.zig");
@@ -38,6 +40,10 @@ pub fn isBase10Digit(char: u8) bool {
   return char >= '0' and char <= '9';
 }
 
+pub fn isBase10DigitOrMinus(char: u8) bool {
+  return char == '-' or isBase10Digit(char);
+}
+
 pub fn asSigned(n: anytype) @Int(.signed, @typeInfo(@TypeOf(n)).int.bits) {
   return @intCast(n);
 }
@@ -66,4 +72,11 @@ pub fn replaceAlloc(comptime T: type, input: []const T, search: []const T, repla
   const output = try allocator.alloc(T, size);
   _ = std.mem.replace(T, input, search, replace, output);
   return output;
+}
+
+pub fn countRemainingOfIterator(constIt: anytype) usize {
+  var count: usize = 0;
+  var it = constIt;
+  while (it.next()) |_| count += 1;
+  return count;
 }

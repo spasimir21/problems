@@ -193,11 +193,81 @@ fn part2(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   return .{ .string = try allocator.dupe(u8, writer.written()) };
 }
 
+const Point = struct {
+  x: usize,
+  y: usize,
+
+  pub fn eql(self: Point, other: Point) bool {
+    return self.x == other.x and self.y == other.y;
+  }
+};
+
+fn tryPlaceHead(
+  head: Point,
+  result: isize,
+  heads: *std.ArrayList(Point),
+  headsSet: *std.AutoHashMap(Point, void),
+  grid: utils.Matrix(u8),
+  visited: utils.Matrix(bool),
+  allocator: std.mem.Allocator
+) !void {
+  if (grid.get(head.x, head.y) != result or headsSet.contains(head)) return;
+  try heads.append(allocator, head);
+  visited.set(head.x, head.y, true);
+  try headsSet.put(head, {});
+}
+
+fn simulatePaths(die: Die, grid: utils.Matrix(u8), visited: utils.Matrix(bool), allocator: std.mem.Allocator) !void {
+  var state: DieState = .{ .pulse = die.seed };
+  var rolls: usize = 0;
+
+  var result = rollDie(die, &state, rolls + 1);
+  rolls += 1;
+
+  var heads: std.ArrayList(Point) = .empty;
+  defer heads.deinit(allocator);
+
+  var nextHeads: std.ArrayList(Point) = .empty;
+  defer nextHeads.deinit(allocator);
+
+  var headsSet: std.AutoHashMap(Point, void) = .init(allocator);
+  defer headsSet.deinit();
+
+  for (0..grid.height) |y|
+    for (0..grid.width) |x| {
+      if (grid.get(x, y) != result) continue;
+      visited.set(x, y, true);
+      try heads.append(allocator, .{ .x = x, .y = y });
+    };
+
+  while (heads.items.len > 0) {
+    result = rollDie(die, &state, rolls + 1);
+    rolls += 1;
+
+    for (heads.items) |head| {
+      try tryPlaceHead(head, result, &nextHeads, &headsSet, grid, visited, allocator);
+      if (head.x > 0) try tryPlaceHead(.{ .x = head.x - 1, .y = head.y }, result, &nextHeads, &headsSet, grid, visited, allocator);
+      if (head.y > 0) try tryPlaceHead(.{ .x = head.x, .y = head.y - 1 }, result, &nextHeads, &headsSet, grid, visited, allocator);
+      if (head.x < grid.width - 1) try tryPlaceHead(.{ .x = head.x + 1, .y = head.y }, result, &nextHeads, &headsSet, grid, visited, allocator);
+      if (head.y < grid.height - 1) try tryPlaceHead(.{ .x = head.x, .y = head.y + 1 }, result, &nextHeads, &headsSet, grid, visited, allocator);
+    }
+
+    std.mem.swap(std.ArrayList(Point), &heads, &nextHeads);
+    nextHeads.clearRetainingCapacity();
+    headsSet.clearRetainingCapacity();
+  }
+}
+
 fn part3(rawInput: []const u8, allocator: std.mem.Allocator) !Problem.Answer {
   var input: Input = try .init(rawInput, allocator);
   defer input.deinit();
+
+  const visited: utils.Matrix(bool) = try .init(input.grid.width, input.grid.height, false, allocator);
+  defer visited.deinit(allocator);
+
+  for (input.dice) |die| try simulatePaths(die, input.grid, visited, allocator);
   
-  return .{ .usize = 0 };
+  return .{ .usize = std.mem.countScalar(bool, visited.values, true) };
 }
 
 pub const Quest: EC.Quest = .{

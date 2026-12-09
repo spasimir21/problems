@@ -84,7 +84,7 @@ const Input = struct {
     while (lines.next()) |line| {
       if (line.len == 0) break;
 
-      var it: utils.SequenceIterator(u8, utils.isBase10DigitOrMinus) = .init(line);
+      var it: utils.SequenceIterator(u8, utils.isBase10DigitOrSign) = .init(line);
       
       const id = try std.fmt.parseUnsigned(usize, it.next().?, 10);
 

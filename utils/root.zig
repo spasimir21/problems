@@ -40,8 +40,8 @@ pub fn isBase10Digit(char: u8) bool {
   return char >= '0' and char <= '9';
 }
 
-pub fn isBase10DigitOrMinus(char: u8) bool {
-  return char == '-' or isBase10Digit(char);
+pub fn isBase10DigitOrSign(char: u8) bool {
+  return char == '-' or char == '+' or isBase10Digit(char);
 }
 
 pub fn asSigned(n: anytype) @Int(.signed, @typeInfo(@TypeOf(n)).int.bits) {

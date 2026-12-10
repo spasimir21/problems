@@ -5,6 +5,12 @@ pub fn EnumMap(comptime E: type, comptime T: type) type {
     len: usize = values.len,
     values: [values.len]T,
 
+    pub fn from(value: T, entries: anytype) @This() {
+      var self: @This() = .{ .values = @splat(value) };
+      inline for (entries) |entry| self.set(entry[0], entry[1]);
+      return self;
+    }
+
     pub fn indexOf(value: E) usize {
       inline for (values, 0..) |enumValue, i|
         if (enumValue == @backingInt(value))

@@ -1,3 +1,4 @@
+.zig-cache-zls/
 .zig-cache/
 zig-out/
 zig-pkg/

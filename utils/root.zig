@@ -5,6 +5,7 @@ pub const TrackingAllocator = @import("./TrackingAllocator.zig");
 pub const OrderedPair = @import("./OrderedPair.zig").OrderedPair;
 pub const enumeratePairs = @import("./pairs.zig").enumeratePairs;
 pub const hungarian = @import("./hungarian.zig").hungarian;
+pub const Interval = @import("./Interval.zig").Interval;
 pub const dijkstra = @import("./dijkstra.zig").dijkstra;
 pub const EnumMap = @import("./EnumMap.zig").EnumMap;
 pub const Matrix = @import("./Matrix.zig").Matrix;
@@ -16,6 +17,18 @@ pub const CSV = @import("./CSV.zig");
 pub const CLI = @import("./CLI.zig");
 
 const std = @import("std");
+
+pub fn indexAfter(comptime T: type, haystack: []const T, needle: []const T) ?usize {
+  return if (std.mem.indexOf(T, haystack, needle)) |index| index + needle.len else null;
+}
+
+pub fn after(comptime T: type, haystack: []const T, needle: []const T) ?[]const T {
+  return if (std.mem.indexOf(T, haystack, needle)) |index| haystack[index + needle.len..] else null;
+}
+
+pub fn before(comptime T: type, haystack: []const T, needle: []const T) []const T {
+  return if (std.mem.indexOf(T, haystack, needle)) |index| haystack[0..index] else haystack;
+}
 
 pub fn ascAlphabetical(_: void, a: []const u8, b: []const u8) bool {
   return std.mem.order(u8, a, b) == .lt;

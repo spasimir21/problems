@@ -1,4 +1,4 @@
 {
   "zig.buildOnSaveProvider": "extension",
-  "zig.buildOnSaveArgs": ["check", "-fincremental"]
+  "zig.buildOnSaveArgs": ["check", "-fincremental", "--cache-dir", ".zig-cache-zls"]
 }

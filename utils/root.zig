@@ -93,3 +93,13 @@ pub fn countRemainingOfIterator(constIt: anytype) usize {
   while (it.next()) |_| count += 1;
   return count;
 }
+
+pub fn countUntilEmptyOfIterator(constIt: anytype) usize {
+  var count: usize = 0;
+  var it = constIt;
+  while (it.next()) |value| {
+    if (value.len == 0) break;
+    count += 1;
+  }
+  return count;
+}

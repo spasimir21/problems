@@ -15,10 +15,11 @@ leak detection in safety-enabled builds.
 | Advent of Code  | 2025    |          Days 1-12 |           23 |             22 |                  45 |
 | Advent of Code  | 2026    |          Days 1–12 |           23 |             22 |                  45 |
 | Everybody Codes | 2026    |        Quests 1–20 |           60 |             57 |                 117 |
-| Everybody Codes | Story 2 |          Quest 1-3 |            9 |              8 |                  17 |
-| Everybody Codes | Story 3 |          Quest 1-3 |            9 |              9 |                  18 |
+| Everybody Codes | Story 1 |         Quests 1-3 |            9 |              8 |                  17 |
+| Everybody Codes | Story 2 |         Quests 1-3 |            9 |              8 |                  17 |
+| Everybody Codes | Story 3 |         Quests 1-3 |            9 |              9 |                  18 |
 | Everybody Codes | Story 4 |         Quests 1–3 |            9 |              8 |                  17 |
-| **Total**       |         | **53 days/quests** |      **133** |        **126** |             **259** |
+| **Total**       |         | **56 days/quests** |      **142** |        **134** |             **276** |
 
 Registered problems include real puzzle parts and embedded tests. Run `zig build run -- --list` for the
 authoritative list of IDs and tags included in the executable.

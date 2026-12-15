@@ -67,6 +67,12 @@ const CLI = utils.CLI.ArgumentParser(config.name, "[...tags] [...!tags]", &.{
     .name = "no-ansi",
     .kind = .Flag,
     .description = "Stops the output from containing ANSI escape sequences."
+  },
+  .{
+    .name = "count",
+    .shortName = "c",
+    .kind = .Flag,
+    .description = "Print only the number of problems that match the given filter."
   }
 });
 
@@ -94,6 +100,11 @@ fn listProblemsAndTags(stdout: *std.Io.Writer, allocator: std.mem.Allocator) !vo
   try stdout.print("\nTags ({d}):\n", .{ tags.len });
   for (tags) |tag| try stdout.print("  - {s}\n", .{ tag });
 
+  try stdout.flush();
+}
+
+fn countProblems(filter: problems.Problem.Filter, stdout: *std.Io.Writer) !void {
+  try stdout.print("{d}\n", .{ filter.count(allProblems) });
   try stdout.flush();
 }
 
@@ -239,6 +250,14 @@ pub fn main(init: std.process.Init) !void {
     return;
   }
 
+  const filter: problems.Problem.Filter = try .fromTags(args.positional, init.gpa);
+  defer filter.deinit();
+
+  if (args.count) {
+    try countProblems(filter, stdout.writer());
+    return;
+  }
+
   const cwd: std.Io.Dir = .cwd();
 
   var host: RunnerHost = .{
@@ -273,9 +292,6 @@ pub fn main(init: std.process.Init) !void {
 
     try runner.importExpectedAnswers(expectedSource);
   }
-
-  const filter: problems.Problem.Filter = try .fromTags(args.positional, init.gpa);
-  defer filter.deinit();
 
   var errors: usize = 0;
 

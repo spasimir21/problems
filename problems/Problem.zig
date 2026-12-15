@@ -108,6 +108,14 @@ pub const Filter = struct {
     return filtered;
   }
 
+  pub fn count(self: Filter, problems: []const Problem) usize {
+    var n: usize = 0;
+    for (problems) |problem| {
+      if (problem.testFilter(self)) n += 1;
+    }
+    return n;
+  }
+
   pub fn fromTags(tags: []const []const u8, allocator: std.mem.Allocator) !Filter {
     var arena: std.heap.ArenaAllocator = .init(allocator);
     errdefer arena.deinit();
